@@ -120,6 +120,21 @@ def main() -> None:
     save_cores(cores, OUT_PATH)
     print(f"\nЗбережено: {OUT_PATH.relative_to(Path.cwd())}")
 
+    from src.dataset.human_heldout import OUT as HUMAN_OUT, build_items, check_gold, save
+
+    problems = check_gold()
+    if problems:
+        print("ПРОБЛЕМНИЙ GOLD людського набору:", problems)
+        raise SystemExit(1)
+    items = build_items()
+    save(items)
+    print(
+        f"Людський тестовий набір: {len(items)} реплік "
+        f"(неоднозначних {sum(i.ambiguous for i in items)}, "
+        f"бачених у train {sum(i.seen_in_train for i in items)}) → "
+        f"{HUMAN_OUT.relative_to(Path.cwd())}"
+    )
+
 
 if __name__ == "__main__":
     main()

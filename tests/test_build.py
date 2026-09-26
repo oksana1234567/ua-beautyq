@@ -182,8 +182,8 @@ def test_no_overcorrected_surzhyk_forms(cores):
     мовленні лишаються українськими. Перебір робить текст карикатурою, яку
     легко ловити, — і дослідження стає штучно простим.
 
-    Виняток, залишений авторкою свідомо: «насчьот пєрєноса» — у складі кальки
-    русифікована форма природна, хоча саме слово «перенос» окремо — ні.
+    Репліки пілоту з найнижчою незалежною оцінкою природності переписано
+    26.09.2026 (див. data/human/naturalness_*.tsv).
     """
     rejected = {
         "запіс": "запис",
@@ -290,3 +290,35 @@ def test_no_identical_utterances_across_train_and_test(cores):
 
     shared = utterances(Split.TRAIN) & utterances(Split.TEST)
     assert not shared, f"спільні репліки: {sorted(shared)[:5]}"
+
+
+def test_human_heldout_gold_is_computable():
+    """Кожна еталонна дія людського набору виконується оракулом."""
+    from src.dataset.human_heldout import SITUATIONS, check_gold
+
+    assert len(SITUATIONS) == 40
+    assert check_gold() == []
+
+
+def test_human_heldout_train_overlap_is_flagged(cores):
+    """Людська репліка, що є в train/dev корпусу, позначена seen_in_train."""
+    from src.dataset.build import split_of
+    from src.dataset.human_heldout import build_items
+
+    train = {
+        cond.utterance.strip().lower()
+        for core in cores
+        if split_of(core) != Split.TEST
+        for cond in core.conditions.values()
+    }
+    for item in build_items():
+        assert item.seen_in_train == (item.utterance.strip().lower() in train), item.item_id
+
+
+def test_short_name_detected_in_lowercase():
+    """«іри» з малої — теж скорочене ім'я (швидке письмо)."""
+    from src.dataset.register import has_short_name
+
+    assert has_short_name("шо там в іри в чт")
+    assert has_short_name("В Іри на вечір")
+    assert not has_short_name("Ірина в четвер")

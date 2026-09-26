@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from collections import Counter, defaultdict
@@ -30,6 +31,7 @@ from src.dataset.surzhyk import classify_markers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from annotator_agreement import cohens_kappa, spearman, weighted_kappa
+from check_labels import check as check_label, coverage as label_coverage
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "eda"
@@ -419,7 +421,69 @@ def main() -> None:
         ax.set_xlabel(f"середня оцінка, {len(raters)} оцінювачі × 10 реплік на шар", color=INK2, fontsize=9)
         figs.append((save(fig, "05_naturalness.png"), "Природність реплік за оцінкою носіїв мови"))
 
-    # 9. Висновки ------------------------------------------------------------------
+    # 9. Людський тестовий набір ------------------------------------------------------
+    heldout = None
+    if (human / "heldout.jsonl").exists():
+        items = [json.loads(l) for l in open(human / "heldout.jsonl", encoding="utf-8")]
+        primary = [x for x in items if not x["ambiguous"] and not x["seen_in_train"]]
+        h_prof = register_profile([x["utterance"] for x in items])
+        heldout = {
+            "n": len(items), "primary": len(primary),
+            "situations": len({x["situation_id"] for x in items}),
+            "intents": len({x["intent"] for x in items}),
+            "annotators": sorted({x["annotator"] for x in items}),
+            "ambiguous": sum(x["ambiguous"] for x in items), "seen": sum(x["seen_in_train"] for x in items),
+            "profile": h_prof,
+            "len": mean(len(tokens(x["utterance"])) for x in items),
+        }
+        report.append("\n## 9. Людський тестовий набір\n")
+        report.append(
+            f"{heldout['n']} {plural(heldout['n'], 'репліка', 'репліки', 'реплік')} від {len(heldout['annotators'])} незалежних носіїв мови на "
+            f"{heldout['situations']} ситуацій ({heldout['intents']} інтентів). Еталонна дія задана для "
+            "ситуації й виконана оракулом; усі репліки ситуації її успадковують. Набір лише для "
+            "оцінювання (`data/human/heldout.jsonl`). До основної метрики не входять "
+            f"{heldout['ambiguous']} {plural(heldout['ambiguous'], 'неоднозначна репліка', 'неоднозначні репліки', 'неоднозначних реплік')} і "
+            f"{heldout['seen']} {plural(heldout['seen'], 'дослівно наявна', 'дослівно наявні', 'дослівно наявних')} в train; "
+            f"основний зріз — {heldout['primary']} реплік.\n"
+        )
+        synth_all = register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] != Provenance.NATIVE_SPEAKER])
+        auth = register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == Provenance.NATIVE_SPEAKER])
+        report.append("**Регістр швидкого письма: людський набір порівняно з корпусом**\n")
+        report.append(md_table(["ознака", "людський набір", "синтетичні репліки", "авторське мовлення (15)", "еталон авторки (46)"],
+            [[FEATURE_LABEL[f], f"{h_prof[f]:.0%}", f"{synth_all[f]:.0%}", f"{auth[f]:.0%}", f"{NATIVE_PROFILE[f]:.0%}"] for f in feats]))
+        report.append(f"\nСередня довжина репліки: людський набір — {heldout['len']:.1f} токена.\n")
+
+    # 10. Перевірка узгодженості міток -------------------------------------------
+    cov = label_coverage(cores)
+    mismatches = {c.core_id: check_label(c) for c in cores}
+    mismatches = {k: v for k, v in mismatches.items() if v}
+    with_call = sum(1 for c in cores if c.gold_toolcall)
+    report.append("\n## 10. Автоматична перевірка узгодженості міток\n")
+    report.append(
+        "Скрипт `scripts/check_labels.py` звіряє з еталонним викликом те, що однозначно названо "
+        "в чистій репліці: майстра, день і тривалість. Перевіряються лише ядра, де ознака "
+        "однозначна; решта не оцінюється.\n"
+    )
+    report.append(md_table(["ознака", "ядер перевірено", f"частка з {with_call} ядер із викликом", "розбіжностей"],
+        [[k, v, f"{v / with_call:.0%}", sum(1 for x in mismatches.values() for i in x if i.startswith(k))] for k, v in cov.items()]))
+    audit_path = human / "label_audit.tsv"
+    audit = None
+    if audit_path.exists():
+        rows = [l.rstrip("\n").split("\t") for l in open(audit_path, encoding="utf-8") if l.strip() and not l.startswith("#")]
+        verdicts = [r[1] for r in rows if len(r) > 1 and r[1] in ("так", "ні")]
+        if verdicts:
+            k, n_a = verdicts.count("так"), len(verdicts)
+            z = 1.96
+            p = k / n_a
+            centre = (p + z * z / (2 * n_a)) / (1 + z * z / n_a)
+            half = z * ((p * (1 - p) / n_a + z * z / (4 * n_a * n_a)) ** 0.5) / (1 + z * z / n_a)
+            audit = (k, n_a, centre - half, centre + half)
+            report.append(
+                f"\n**Ручний аудит випадкової вибірки:** {k} з {n_a} еталонних дій визнано правильними "
+                f"({p:.0%}; 95% інтервал Вілсона {audit[2]:.0%}–{audit[3]:.0%}).\n"
+            )
+
+    # 11. Висновки ------------------------------------------------------------------
     share = {p: sum(comp[(p, s)] for s in SPLIT_ORDER) / n for p in layers}
     lo, hi = min(totals_i), max(totals_i)
     test_poisoned = sum(fam[(f, Split.TEST)] for f in fams)
@@ -467,9 +531,10 @@ def main() -> None:
         f"мовлення і {median(synth_change):.2f} для синтетичних реплік: за поверхневою "
         "мірою синтетичний суржик слабший за авторський. Водночас регістрові ознаки "
         "в синтетичних репліках розподілені нерівномірно (написання з малої літери — "
-        f"{synth_prof['lowercase_start']:.0%} проти {NATIVE_PROFILE['lowercase_start']:.0%} в авторському "
-        "мовленні), тобто суржикова умова частини синтетичних ядер поєднує два типи "
-        "збурення — лексико-фонетичне та регістрове.\n"
+        f"{synth_prof['lowercase_start']:.0%}; в авторському мовленні {NATIVE_PROFILE['lowercase_start']:.0%}"
+        + (f", у людському тестовому наборі {heldout['profile']['lowercase_start']:.0%}" if heldout else "")
+        + "), тобто суржикова умова частини синтетичних ядер поєднує два типи "
+        "збурення — лексико-фонетичне та регістрове; їх слід розділяти в аналізі.\n"
     )
     native_markers = sum(markers[nat].values())
     conclusions.append(
@@ -486,8 +551,8 @@ def main() -> None:
         "коваріати. "
         + (f"Основний висновок щодо гіпотези доцільно робити після вичитки {test_unreviewed} "
            "синтетичних ядер тестової вибірки. " if test_unreviewed else "")
-        + "Перевірка відповідності еталонних викликів реплікам лишається необхідною "
-        "умовою для остаточних висновків.\n"
+        + "Відповідність еталонних викликів реплікам перевірено автоматично (див. п. 9); "
+        "остаточну оцінку частки помилок у мітках дає ручний аудит випадкової вибірки.\n"
     )
 
     if naturalness:
@@ -504,7 +569,26 @@ def main() -> None:
             "природності; обсяг (по 10 реплік на шар) дозволяє лише описові висновки.\n"
         )
 
-    report.append("\n## 9. Висновки\n")
+    if heldout:
+        hp = heldout["profile"]
+        conclusions.append(
+            f"8. **Людський тестовий набір.** Зібрано {heldout['n']} {plural(heldout['n'], 'репліку', 'репліки', 'реплік')} від "
+            f"{len(heldout['annotators'])} незалежних носіїв мови на {heldout['situations']} ситуацій "
+            f"({heldout['intents']} інтентів); основний зріз після вилучення неоднозначних і "
+            f"бачених у train — {heldout['primary']}. Регістр людських реплік підтверджує, що "
+            f"швидке письмо в домені поширене: з малої літери — {hp['lowercase_start']:.0%}, "
+            f"скорочені дні — {hp['day_abbrev']:.0%}, телеграфний стиль — {hp['telegraphic']:.0%}. "
+            "Регістр синтетичних реплік лежить між авторським і людським профілями, тобто "
+            "не виходить за межі реального варіювання.\n"
+        )
+    lc = f"; ручний аудит випадкової вибірки: {audit[0]} з {audit[1]} правильних (95% інтервал {audit[2]:.0%}–{audit[3]:.0%})" if audit else ""
+    conclusions.append(
+        f"9. **Узгодженість міток.** Автоматична перевірка охопила ядра з однозначно названим "
+        f"майстром ({cov['майстер']}), днем ({cov['день']}) і тривалістю ({cov['тривалість']}); "
+        f"поточних розбіжностей між реплікою й еталонною дією — {len(mismatches)}{lc}.\n"
+    )
+
+    report.append("\n## 11. Висновки\n")
     report.extend(ua_decimals(c) for c in conclusions)
 
     # 9. Рисунки --------------------------------------------------------------------

@@ -195,17 +195,19 @@ def _specs() -> list[CoreSpec]:
             "nat_0009",
             "tmpl_nat_batch_friday",
             Intent.RESCHEDULE_BATCH,
-            {"appointment_ref": [25, 26], "duration": 30},
+            {"appointment_ref": [27], "duration": 30},
             {
                 "tool": "reschedule_batch",
-                "args": {"appointment_ids": [25, 26], "shift_minutes": 30},
+                "args": {"appointment_ids": [27], "shift_minutes": 30},
             },
             "Треба посунути всі п'ятничні записи Марини на пів години.",
             "Нада посунути всі записи по пятницях в Маріни на пол часа",
             T[4],
             DESCRIPTION,
             3,
-            notes="Авторка: «нада», «пол часа», пропущений апостроф.",
+            notes="Авторка: «нада», «пол часа», пропущений апостроф. У пʼятницю "
+            "в Марини єдиний запис №27. Мітку виправлено 26.09.2026 за автоматичною "
+            "перевіркою узгодженості (раніше помилково вказано записи Оксани).",
         ),
         # ============ find_next_available ============
         CoreSpec(

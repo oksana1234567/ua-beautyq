@@ -86,7 +86,8 @@ def has_day_abbreviation(text: str) -> bool:
 
 
 def has_short_name(text: str) -> bool:
-    return bool(re.search(r"\bІр[аиіу]\b", text))
+    # Без урахування регістру: у швидкому письмі ім'я часто з малої («іри»).
+    return bool(re.search(r"\b[Іі]р[аиіу]\b", text))
 
 
 # Слова, де апостроф обов'язковий за правописом. Авторка пропускає його завжди.
