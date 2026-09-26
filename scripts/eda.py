@@ -28,6 +28,9 @@ from src.dataset.schema import READ_INTENTS
 from src.dataset.splits import Split
 from src.dataset.surzhyk import classify_markers
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from annotator_agreement import cohens_kappa, spearman, weighted_kappa
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "eda"
 
@@ -122,6 +125,9 @@ def main() -> None:
         for core in items:
             split_of[core.core_id] = split
     prov = {c.core_id: Provenance(c.provenance) for c in cores}
+    # Лише наявні шари; колір закріплений за шаром, а не за позицією.
+    layers = [p for p in PROV_ORDER if any(v == p for v in prov.values())]
+    color = {p: COLORS[PROV_ORDER.index(p)] for p in layers}
     n = len(cores)
     report: list[str] = []
     figs: list[tuple[str, str]] = []
@@ -135,21 +141,21 @@ def main() -> None:
     # 1. Склад за походженням і сплітом -----------------------------------------
     comp = Counter((prov[c.core_id], split_of[c.core_id]) for c in cores)
     rows = []
-    for p in PROV_ORDER:
+    for p in layers:
         vals = [comp[(p, s)] for s in SPLIT_ORDER]
         rows.append([PROV_LABEL[p], *vals, sum(vals)])
-    totals = [sum(comp[(p, s)] for p in PROV_ORDER) for s in SPLIT_ORDER]
+    totals = [sum(comp[(p, s)] for p in layers) for s in SPLIT_ORDER]
     rows.append(["**усього**", *totals, n])
     report.append("## 1. Склад: походження × спліт (кількість ядер)\n")
     report.append(md_table(["походження", "train", "dev", "test", "усього"], rows))
     report.append(
-        f"\nКожне ядро існує в 4 умовах 2×2 → {n * 4} прикладів. Мітки (gold) усіх "
-        "ядер обчислено детермінованим оракулом.\n"
+        f"\nКожне ядро існує в 4 умовах 2×2 → {n * 4} прикладів. Результат еталонного "
+        "виклику для всіх ядер обчислено детермінованим оракулом.\n"
     )
 
     fig, ax = plt.subplots(figsize=(7, 3.8))
     left = [0] * len(SPLIT_ORDER)
-    for i, p in enumerate(PROV_ORDER):
+    for i, p in enumerate(layers):
         vals = [comp[(p, s)] for s in SPLIT_ORDER]
         bars = ax.barh(
             [s.value for s in SPLIT_ORDER], vals, left=left, color=COLORS[i],
@@ -204,7 +210,7 @@ def main() -> None:
         for k, v in classify_markers(cl, sz).items():
             markers[p][k] += v
     rows = []
-    for p in PROV_ORDER:
+    for p in layers:
         if not change[p]:
             continue
         rows.append([
@@ -223,7 +229,7 @@ def main() -> None:
 
     import random
     ttr_rows = []
-    for p in PROV_ORDER:
+    for p in layers:
         utts = [c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == p]
         if len(utts) < 15:
             continue
@@ -241,16 +247,16 @@ def main() -> None:
     report.append(md_table(["походження", "реплік", "TTR@15"], ttr_rows))
 
     report.append("\n**Класи суржикових маркерів** (виявлені лексиконом):\n")
-    classes = sorted({k for p in PROV_ORDER for k in markers[p]})
-    report.append(md_table(["походження", *classes], [[PROV_LABEL[p], *[markers[p][k] for k in classes]] for p in PROV_ORDER if change[p]]))
+    classes = sorted({k for p in layers for k in markers[p]})
+    report.append(md_table(["походження", *classes], [[PROV_LABEL[p], *[markers[p][k] for k in classes]] for p in layers if change[p]]))
 
     fig, ax = plt.subplots(figsize=(7, 3.4))
-    data = [change[p] for p in PROV_ORDER if change[p]]
-    labels = [PROV_LABEL[p] for p in PROV_ORDER if change[p]]
+    data = [change[p] for p in layers if change[p]]
+    labels = [PROV_LABEL[p] for p in layers if change[p]]
     bp = ax.boxplot(data, orientation="horizontal", patch_artist=True, widths=0.5, tick_labels=labels,
                     medianprops={"color": INK, "linewidth": 2})
-    for patch, color in zip(bp["boxes"], COLORS):
-        patch.set_facecolor(color)
+    for patch, p in zip(bp["boxes"], [p for p in layers if change[p]]):
+        patch.set_facecolor(color[p])
         patch.set_alpha(0.85)
         patch.set_edgecolor(SURFACE)
     ax.set_ylabel("_h")
@@ -261,17 +267,17 @@ def main() -> None:
 
     # 4. Регістр швидкого письма ---------------------------------------------------
     feats = list(NATIVE_PROFILE)
-    prof = {p: register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == p]) for p in PROV_ORDER}
+    prof = {p: register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == p]) for p in layers}
     report.append("\n## 4. Регістр швидкого письма (частка суржикових реплік з ознакою)\n")
-    report.append(md_table(["ознака", *[PROV_LABEL[p] for p in PROV_ORDER], "еталон авторки (n=46)"],
-                           [[FEATURE_LABEL[f], *[f"{prof[p][f]:.0%}" for p in PROV_ORDER], f"{NATIVE_PROFILE[f]:.0%}"] for f in feats]))
+    report.append(md_table(["ознака", *[PROV_LABEL[p] for p in layers], "еталон авторки (n=46)"],
+                           [[FEATURE_LABEL[f], *[f"{prof[p][f]:.0%}" for p in layers], f"{NATIVE_PROFILE[f]:.0%}"] for f in feats]))
 
     fig, ax = plt.subplots(figsize=(8, 3.8))
     width = 0.26
     x = range(len(feats))
-    for i, p in enumerate(PROV_ORDER):
-        ax.bar([xi + (i - 1) * width for xi in x], [prof[p][f] for f in feats], width=width - 0.02,
-               color=COLORS[i], label=PROV_LABEL[p])
+    for i, p in enumerate(layers):
+        ax.bar([xi + (i - (len(layers) - 1) / 2) * width for xi in x], [prof[p][f] for f in feats], width=width - 0.02,
+               color=color[p], label=PROV_LABEL[p])
     ax.set_xticks(list(x))
     ax.set_xticklabels([FEATURE_LABEL[f].replace(" ", "\n", 1) for f in feats], fontsize=8)
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
@@ -354,21 +360,87 @@ def main() -> None:
         for u, j in sorted(near, key=lambda x: -x[1])[:15]:
             report.append(f"- {j:.2f} — «{u}»")
 
-    # 8. Висновки ------------------------------------------------------------------
-    share = {p: sum(comp[(p, s)] for s in SPLIT_ORDER) / n for p in PROV_ORDER}
+    # 8. Незалежна людська оцінка -------------------------------------------------
+    human = ROOT / "data" / "human"
+    stage_label = {"native": "авторське мовлення", "pilot": "пілот (поелементна вичитка)", "batch": "партії 2–11 (загальна вичитка)"}
+    def stage(core_id: str) -> str:
+        return "native" if core_id.startswith("nat_") else "pilot" if core_id.startswith("core_") else "batch"
+    naturalness = None
+    if (human / "naturalness_ratings.tsv").exists():
+        read_tsv = lambda p: [l.rstrip("\n").split("\t") for l in open(p, encoding="utf-8") if l.strip() and not l.startswith("#")]
+        items = {pid: cid for pid, cid, _ in read_tsv(human / "naturalness_items.tsv")}
+        scores = defaultdict(dict)
+        for pid, ann, sc in read_tsv(human / "naturalness_ratings.tsv"):
+            scores[pid][ann] = int(sc)
+        raters = sorted({a for v in scores.values() for a in v})
+        pids = sorted(p for p in scores if len(scores[p]) == len(raters))
+        per_stage = defaultdict(lambda: defaultdict(list))
+        for p in pids:
+            for a in raters:
+                per_stage[stage(items[p])][a].append(scores[p][a])
+        xs, ys = [scores[p][raters[0]] for p in pids], [scores[p][raters[1]] for p in pids]
+        naturalness = {
+            "raters": len(raters), "items": len(pids),
+            "kappa": cohens_kappa(xs, ys), "wkappa": weighted_kappa(xs, ys, list(range(1, 6))), "rho": spearman(xs, ys),
+            "means": {st_: mean([v for a in raters for v in per_stage[st_][a]]) for st_ in ("native", "pilot", "batch")},
+        }
+        elicited = read_tsv(human / "elicitation_raw.tsv")
+        report.append("\n## 8. Незалежна людська оцінка природності\n")
+        report.append(
+            f"{len(raters)} незалежні носії мови (адміністраторки салонів) оцінили {len(pids)} суржикових "
+            "реплік за шкалою 1–5 («так ніхто не пише» … «так пишуть щодня»), не знаючи їх походження "
+            "(по 10 реплік з кожного шару, випадковий порядок).\n"
+        )
+        report.append(md_table(["шар", *[f"оцінювач {a}" for a in raters], "середнє"],
+            [[stage_label[st_], *[f"{mean(per_stage[st_][a]):.2f}" for a in raters], f"{naturalness['means'][st_]:.2f}"] for st_ in ("native", "pilot", "batch")]))
+        report.append("\n" + md_table(["міра згоди", "значення"], [
+            ["каппа Коена без ваг", f"{naturalness['kappa']:.2f}"],
+            ["каппа Коена, квадратичні ваги (основна для порядкової шкали)", f"{naturalness['wkappa']:.2f}"],
+            ["кореляція Спірмена", f"{naturalness['rho']:.2f}"],
+        ]))
+        report.append(
+            f"\nЗібрано також {len(elicited)} {plural(len(elicited), 'репліку', 'репліки', 'реплік')}, написаних цими носіями мови на 40 ситуацій "
+            "(елісітація; `data/human/elicitation_raw.tsv`). Вони стануть людським тестовим набором "
+            "після розмітки еталонних дій.\n"
+        )
+        fig, ax = plt.subplots(figsize=(7, 2.8))
+        order = ["native", "pilot", "batch"]
+        vals = [naturalness["means"][o] for o in order]
+        cols = [color[Provenance.NATIVE_SPEAKER], color[Provenance.SYNTHETIC_REVIEWED], color[Provenance.SYNTHETIC_REVIEWED]]
+        bars = ax.barh([stage_label[o] for o in order], vals, color=cols, height=0.55)
+        bars[1].set_alpha(0.55)
+        for bar, v in zip(bars, vals):
+            ax.text(bar.get_width() + 0.05, bar.get_y() + bar.get_height() / 2, f"{v:.2f}".replace(".", ","), va="center", fontsize=9, color=INK2)
+        ax.set_xlim(1, 5)
+        ax.invert_yaxis()
+        ax.set_ylabel("_h")
+        style(ax, "Природність реплік за оцінкою носіїв мови (1–5)")
+        ax.set_ylabel("")
+        ax.set_xlabel(f"середня оцінка, {len(raters)} оцінювачі × 10 реплік на шар", color=INK2, fontsize=9)
+        figs.append((save(fig, "05_naturalness.png"), "Природність реплік за оцінкою носіїв мови"))
+
+    # 9. Висновки ------------------------------------------------------------------
+    share = {p: sum(comp[(p, s)] for s in SPLIT_ORDER) / n for p in layers}
     lo, hi = min(totals_i), max(totals_i)
     test_poisoned = sum(fam[(f, Split.TEST)] for f in fams)
     leaked_family = sum(fam[("test", s)] for s in (Split.TRAIN, Split.DEV))
-    med = {p: median(change[p]) for p in PROV_ORDER if change[p]}
-    nat, rev, syn = Provenance.NATIVE_SPEAKER, Provenance.SYNTHETIC_REVIEWED, Provenance.SYNTHETIC
+    med = {p: median(change[p]) for p in layers if change[p]}
+    nat, syn = Provenance.NATIVE_SPEAKER, Provenance.SYNTHETIC
+    synthetic_layers = [p for p in layers if p != nat]
+    unreviewed = sum(comp[(syn, s)] for s in SPLIT_ORDER)
     test_unreviewed = comp[(syn, Split.TEST)]
+    synth_texts = [c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] != nat]
+    synth_prof = register_profile(synth_texts)
+    synth_change = [x for p in synthetic_layers for x in change[p]]
+    layer_desc = "; ".join(f"{PROV_LABEL[p]} — {share[p]:.1%}" for p in layers)
     conclusions: list[str] = []
     conclusions.append(
         f"1. **Склад і походження.** Датасет містить {n} {plural(n, 'ядро', 'ядра', 'ядер')} ({n * 4} прикладів) у "
-        f"факторному плані 2×2. За походженням реплік {share[nat]:.1%} ядер становить "
-        f"авторське мовлення, отримане методом елісітації, {share[rev]:.1%} — синтетичні "
-        f"репліки, вичитані носієм мови, {share[syn]:.1%} — синтетичні репліки без "
-        f"вичитки. Для {n - problems} з {n} ядер результат еталонного виклику обчислено "
+        f"факторному плані 2×2. Походження реплік: {layer_desc}. Авторське мовлення "
+        "отримано методом елісітації; синтетичні репліки згенеровано великою мовною "
+        "моделлю"
+        + (" і вичитано носієм мови." if not unreviewed else f"; {unreviewed} з них ще не вичитано.")
+        + f" Для {n - problems} з {n} ядер результат еталонного виклику обчислено "
         "детермінованим оракулом, тому помилки підрахунку в мітках виключено; "
         "відповідність самого еталонного виклику змісту репліки людиною ще не "
         "перевірялася.\n"
@@ -391,13 +463,13 @@ def main() -> None:
     )
     conclusions.append(
         "4. **Характеристика мовного збурення.** Медіанна частка змінених токенів між "
-        f"чистою та суржиковою реплікою становить {med[nat]:.2f} для авторського "
-        f"мовлення, {med[rev]:.2f} для вичитаних і {med[syn]:.2f} для невичитаних "
-        "синтетичних реплік: за поверхневою мірою синтетичний суржик слабший за "
-        "авторський. Водночас регістрові ознаки в невичитаному шарі перевищують "
-        f"авторський профіль (написання з малої літери — {prof[syn]['lowercase_start']:.0%} "
-        f"проти {NATIVE_PROFILE['lowercase_start']:.0%}), тобто в цьому шарі суржикова "
-        "умова поєднує два типи збурення — лексико-фонетичне та регістрове.\n"
+        f"чистою та суржиковою реплікою становить {median(change[nat]):.2f} для авторського "
+        f"мовлення і {median(synth_change):.2f} для синтетичних реплік: за поверхневою "
+        "мірою синтетичний суржик слабший за авторський. Водночас регістрові ознаки "
+        "в синтетичних репліках розподілені нерівномірно (написання з малої літери — "
+        f"{synth_prof['lowercase_start']:.0%} проти {NATIVE_PROFILE['lowercase_start']:.0%} в авторському "
+        "мовленні), тобто суржикова умова частини синтетичних ядер поєднує два типи "
+        "збурення — лексико-фонетичне та регістрове.\n"
     )
     native_markers = sum(markers[nat].values())
     conclusions.append(
@@ -409,13 +481,30 @@ def main() -> None:
     )
     conclusions.append(
         "6. **Наслідки для експерименту.** Результати факторного експерименту слід "
-        "звітувати зі стратифікацією за походженням реплік, а походження включати в "
-        "логістичну регресію як коваріату. Основний висновок щодо гіпотези доцільно "
-        f"робити після вичитки {test_unreviewed} синтетичних ядер тестової вибірки, "
-        "щоб ефект суржику не був зміщений артефактами генерації.\n"
+        "звітувати зі стратифікацією за походженням реплік (авторське / синтетичне), "
+        "а походження та регістрові ознаки включати в логістичну регресію як "
+        "коваріати. "
+        + (f"Основний висновок щодо гіпотези доцільно робити після вичитки {test_unreviewed} "
+           "синтетичних ядер тестової вибірки. " if test_unreviewed else "")
+        + "Перевірка відповідності еталонних викликів реплікам лишається необхідною "
+        "умовою для остаточних висновків.\n"
     )
 
-    report.append("\n## 8. Висновки\n")
+    if naturalness:
+        m = naturalness["means"]
+        conclusions.append(
+            f"7. **Незалежна оцінка природності.** {naturalness['raters']} носії мови, не знаючи "
+            f"походження реплік, оцінили синтетичні репліки партій 2–11 у {m['batch']:.2f} бала з 5, "
+            f"авторське мовлення — у {m['native']:.2f}, репліки пілоту — у {m['pilot']:.2f}. Отже, "
+            "за оцінкою носіїв мови синтез за правилами, виведеними з вичитки носієм, не поступається "
+            "живому мовленню за природністю, тоді як ранній синтез (пілот) навіть після "
+            "поелементних правок сприймається як менш природний. Згода "
+            f"оцінювачів задовільна (квадратично зважена каппа Коена {naturalness['wkappa']:.2f}, "
+            f"кореляція Спірмена {naturalness['rho']:.2f}), що типово для суб'єктивної оцінки "
+            "природності; обсяг (по 10 реплік на шар) дозволяє лише описові висновки.\n"
+        )
+
+    report.append("\n## 9. Висновки\n")
     report.extend(ua_decimals(c) for c in conclusions)
 
     # 9. Рисунки --------------------------------------------------------------------

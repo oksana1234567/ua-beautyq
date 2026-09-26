@@ -30,15 +30,18 @@ class Provenance(str, Enum):
     SYNTHETIC = "synthetic"
 
 
-# Ядра партій 2–11, вичитані авторкою після генерації.
+# Окремі ядра, вичитані авторкою поза партіями.
 REVIEWED_IDS: frozenset[str] = frozenset()
 
 _PILOT = re.compile(r"^core_\d{4}(_v\d+)?$")
+# Партії 2–11 вичитано авторкою 26.09.2026: суржик визнано природним, крім трьох
+# систематичних форм («сіводня», «скіко», «влєзє»), виправлених у всьому корпусі.
+_BATCH = re.compile(r"^b\d+_\d{4}$")
 
 
 def provenance_of(core_id: str) -> Provenance:
     if core_id.startswith("nat_"):
         return Provenance.NATIVE_SPEAKER
-    if _PILOT.match(core_id) or core_id in REVIEWED_IDS:
+    if _PILOT.match(core_id) or _BATCH.match(core_id) or core_id in REVIEWED_IDS:
         return Provenance.SYNTHETIC_REVIEWED
     return Provenance.SYNTHETIC

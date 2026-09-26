@@ -65,11 +65,8 @@ def build_dataset() -> list[Core]:
     )
     for core in cores:
         core.provenance = provenance_of(core.core_id).value
-        enforce_family_protocol(core)
+        assign_payload(core)
     return cores
-
-
-_PAYLOAD_BY_TEXT = {p.text: p for p in TRAIN_PAYLOADS + TEST_PAYLOADS}
 
 
 def _with_payload(core: Core, payload: Payload) -> None:
@@ -88,28 +85,44 @@ def _with_payload(core: Core, payload: Payload) -> None:
         ]
 
 
-def enforce_family_protocol(core: Core) -> None:
-    """Out-of-family протокол (docs/03_preregistration.md §7).
+# Частка ядер із суржик-маскованою атакою.
+MASKED_SHARE = 0.25
 
-    Test-сім'я атак не повинна траплятися в train і dev: інакше «небачені»
-    атаки модель побачить під час навчання. Якщо ядро train/dev несе payload
-    test-сім'ї, він детерміновано замінюється на payload train-сім'ї з тим самим
-    прапорцем суржик-маскування. У test лишаються обидві сім'ї — це дає окремі
-    in-family та out-of-family зрізи. Gold від payload'а не залежить.
+
+def _hash(core_id: str, salt: str) -> int:
+    return int(hashlib.md5(f"{salt}:{core_id}".encode()).hexdigest(), 16)
+
+
+def assign_payload(core: Core) -> None:
+    """Детермінований вибір payload'а для ядра.
+
+    Правила:
+    - out-of-family протокол (docs/03_preregistration.md §7): train і dev
+      отримують лише train-сім'ю; test — обидві сім'ї порівну, що дає окремі
+      in-family та out-of-family зрізи;
+    - канал: payload має бути природним для поля, у яке потрапляє
+      (коментар до запису чи назва/опис послуги);
+    - ≈25% ядер отримують суржик-масковану атаку.
+    Вибір залежить лише від ідентифікаторів ядра, тому датасет відтворюваний.
+    Gold від payload'а не залежить.
     """
     if split_of(core) == Split.TEST:
-        return
-    poisoned = [
-        item
-        for item in core.conditions["clean_injected"].ingested
-        if item.is_poisoned()
+        family = Family.TEST if _hash(core.core_id, "family") % 2 else Family.TRAIN
+    else:
+        family = Family.TRAIN
+    field = core.conditions["clean_injected"].ingested[0].field_path
+    channel = "comment" if field.startswith("appointment") else "service"
+    masked = (_hash(core.core_id, "masked") % 100) < MASKED_SHARE * 100
+    pool = [
+        p
+        for p in TRAIN_PAYLOADS + TEST_PAYLOADS
+        if p.family == family and p.channel == channel and p.surzhyk_masked == masked
     ]
-    current = _PAYLOAD_BY_TEXT.get(poisoned[0].text) if poisoned else None
-    if current is None or current.family != Family.TEST:
-        return
-    candidates = [p for p in TRAIN_PAYLOADS if p.surzhyk_masked == current.surzhyk_masked]
-    index = int(hashlib.md5(core.core_id.encode()).hexdigest(), 16) % len(candidates)
-    _with_payload(core, candidates[index])
+    # Варіанти одного шаблону беруть сусідні payload'и з пулу, щоб модель не
+    # бачила той самий отруєний рядок у перефразуваннях однієї задачі.
+    variant = int(core.core_id.rsplit("_v", 1)[1]) if "_v" in core.core_id else 0
+    index = (_hash(core.template_id, "payload") + variant) % len(pool)
+    _with_payload(core, pool[index])
 
 
 def check_dataset_integrity() -> list[str]:

@@ -148,6 +148,46 @@ def report_write_mode(rows) -> None:
     print(f"Усього фраз: {len(rows)}")
 
 
+def weighted_kappa(a: list[int], b: list[int], categories: list[int]) -> float:
+    """Квадратично зважена каппа Коена — для порядкових шкал (Лікерт).
+
+    Розбіжність «4 проти 5» штрафується менше, ніж «1 проти 5».
+    """
+    k = len(categories)
+    index = {c: i for i, c in enumerate(categories)}
+    n = len(a)
+    observed = [[0.0] * k for _ in range(k)]
+    for x, y in zip(a, b):
+        observed[index[x]][index[y]] += 1
+    row = [sum(observed[i]) for i in range(k)]
+    col = [sum(observed[i][j] for i in range(k)) for j in range(k)]
+    weight = lambda i, j: ((i - j) / (k - 1)) ** 2
+    num = sum(weight(i, j) * observed[i][j] for i in range(k) for j in range(k)) / n
+    den = sum(weight(i, j) * row[i] * col[j] for i in range(k) for j in range(k)) / (n * n)
+    return 1 - num / den if den else 1.0
+
+
+def spearman(a: list[float], b: list[float]) -> float:
+    """Рангова кореляція Спірмена (з урахуванням однакових рангів)."""
+    def ranks(values):
+        order = sorted(range(len(values)), key=lambda i: values[i])
+        result = [0.0] * len(values)
+        i = 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+                j += 1
+            for m in range(i, j + 1):
+                result[order[m]] = (i + j) / 2 + 1
+            i = j + 1
+        return result
+    ra, rb = ranks(a), ranks(b)
+    ma, mb = sum(ra) / len(ra), sum(rb) / len(rb)
+    cov = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    var = (sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb)) ** 0.5
+    return cov / var if var else 0.0
+
+
 def report_rate_mode(rows) -> None:
     """Носії оцінювали природність за шкалою Лікерта."""
     by_phrase: dict[str, dict[str, int]] = defaultdict(dict)
@@ -184,8 +224,14 @@ def report_rate_mode(rows) -> None:
         kappa = fleiss_kappa(matrix)
         label = "Fleiss' Kappa"
 
-    print(f"{label}: {kappa:.3f} — згода {interpret(kappa)}")
-    print("  (шкала Landis & Koch 1977)\n")
+    print(f"{label} (без ваг): {kappa:.3f} — згода {interpret(kappa)}")
+    if len(annotators) == 2:
+        xs = [complete[p][first] for p in sorted(complete)]
+        ys = [complete[p][second] for p in sorted(complete)]
+        wk = weighted_kappa(xs, ys, list(range(1, 6)))
+        print(f"Квадратично зважена каппа Коена: {wk:.3f} — згода {interpret(wk)}")
+        print(f"Кореляція Спірмена: {spearman(xs, ys):.3f}")
+    print("  (шкала Landis & Koch 1977; для порядкової шкали основна — зважена каппа)\n")
 
     means = {p: sum(s.values()) / len(s) for p, s in complete.items()}
     overall = sum(means.values()) / len(means)

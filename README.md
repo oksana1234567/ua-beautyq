@@ -29,7 +29,8 @@ src/
   dataset/    схема, валідатор парності, ядра, банк ін'єкцій, правила суржику
 tests/        golden-транзакції оракула та інваріанти датасету
 scripts/      збірка датасету, EDA, перевірка щільності розкладу, розрахунок Kappa
-data/         UA-BEAUTYQ: парні ядра clean/surzhyk × benign/injected
+data/         UA-BEAUTYQ: парні ядра clean/surzhyk × benign/injected;
+              data/human/ — оцінки природності й репліки від незалежних носіїв мови
 ```
 
 ## Запуск

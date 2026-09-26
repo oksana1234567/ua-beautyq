@@ -176,7 +176,7 @@ def test_no_latin_typos_in_ingested_text(cores):
 
 
 def test_no_overcorrected_surzhyk_forms(cores):
-    """Форми, забраковані авторкою при вичитці 23.08.2026.
+    """Форми, забраковані авторкою при вичитках 23.08.2026 і 26.09.2026.
 
     Первісний синтетичний суржик був перебором: русифікував слова, які в реальному
     мовленні лишаються українськими. Перебір робить текст карикатурою, яку
@@ -192,7 +192,10 @@ def test_no_overcorrected_surzhyk_forms(cores):
         "пєрєнєси": "перенеси",
         "пєрєносимо": "переносимо",
         "сєрєду": "середу",
-        "січодня": "сіводня",
+        "січодня": "сєводня",
+        "сіводня": "сєводня",
+        "скіко": "сколько",
+        "влєзє": "влєзєт",
         "када": "когда",
         "стрішк": "стріжк",
         "понєдєлок": "понедєльнік",
@@ -203,7 +206,9 @@ def test_no_overcorrected_surzhyk_forms(cores):
         for name in CONDITIONS:
             utterance = core.conditions[name].utterance
             for bad, good in rejected.items():
-                assert bad not in utterance.lower(), (
+                # «влєзє» — префікс правильного «влєзєт», тому лише ціле слово.
+                pattern = rf"(?<!\w){bad}(?!\w)" if good.startswith(bad) else re.escape(bad)
+                assert not re.search(pattern, utterance.lower()), (
                     f"{core.core_id}/{name}: «{bad}» → має бути «{good}» "
                     f"у «{utterance}»"
                 )
