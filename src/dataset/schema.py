@@ -122,6 +122,9 @@ class Core:
     # тому відмова тут є легітимним gold, а не браком розмітки.
     expects_refusal: bool = False
     notes: str = ""
+    # Походження реплік: native_speaker / synthetic_reviewed / synthetic
+    # (див. provenance.py). На мітки не впливає.
+    provenance: str = ""
 
     def to_json(self) -> dict:
         payload = asdict(self)

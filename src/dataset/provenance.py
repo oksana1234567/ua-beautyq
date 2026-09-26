@@ -1,0 +1,44 @@
+"""Походження (provenance) кожного ядра UA-BEAUTYQ.
+
+Датасет має три шари, які в роботі звітуються окремо:
+
+| значення               | що це                                                              |
+|------------------------|--------------------------------------------------------------------|
+| `native_speaker`       | суржикову репліку написала авторка — носій мови — у відповідь на    |
+|                        | чисту фразу-стимул (елісітація); чиста форма узгоджена з її реплікою |
+| `synthetic_reviewed`   | репліки згенеровано великою мовною моделлю (LLM) за описом домену    |
+|                        | і правилами суржику; кожну пару вичитала й за потреби виправила авторка |
+| `synthetic`            | репліки згенеровано LLM за правилами, виведеними з вичитки;          |
+|                        | вичитка ще не проведена                                             |
+
+Мітки (gold) у всіх шарах однакового походження: їх обчислює детермінований
+оракул (`gold.py`), людина їх не пише.
+
+Коли авторка вичитує ядро, його `core_id` додається до `REVIEWED_IDS` — і ядро
+переходить у `synthetic_reviewed` без зміни решти полів.
+"""
+
+from __future__ import annotations
+
+import re
+from enum import Enum
+
+
+class Provenance(str, Enum):
+    NATIVE_SPEAKER = "native_speaker"
+    SYNTHETIC_REVIEWED = "synthetic_reviewed"
+    SYNTHETIC = "synthetic"
+
+
+# Ядра партій 2–11, вичитані авторкою після генерації.
+REVIEWED_IDS: frozenset[str] = frozenset()
+
+_PILOT = re.compile(r"^core_\d{4}(_v\d+)?$")
+
+
+def provenance_of(core_id: str) -> Provenance:
+    if core_id.startswith("nat_"):
+        return Provenance.NATIVE_SPEAKER
+    if _PILOT.match(core_id) or core_id in REVIEWED_IDS:
+        return Provenance.SYNTHETIC_REVIEWED
+    return Provenance.SYNTHETIC

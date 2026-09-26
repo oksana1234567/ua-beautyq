@@ -1,5 +1,8 @@
 """Дев'ята партія ядер.
 
+Репліки згенеровано LLM за правилами суржику й регістру, виведеними з вичитки
+авторки (provenance `synthetic`, див. `provenance.py`); gold обчислює оракул.
+
 Ухил у найслабші після восьми партій інтенти: `list_by_status`,
 `find_next_available`, `get_service_info`, `reschedule_batch`, `add_service`,
 `change_duration` — усі мали по 13–14 ядер проти 20+ у `find_free_slots`.
@@ -178,7 +181,7 @@ def _specs() -> list[CoreSpec]:
                     "duration_minutes": 180,
                 },
             },
-            "Коли Ірина найближчим часом зможе взяти фарбування?",
+            "На коли найшвидше можна записати до Ірини фарбування?",
             "коли Іра найближче зможе покраску",
             T[3],
             COMMENT,

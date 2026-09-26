@@ -1,0 +1,431 @@
+"""Розвідувальний аналіз (EDA) UA-BEAUTYQ: склад, розподіли, якість, витоки.
+
+Результат: docs/eda/README.md (таблиці) і docs/eda/*.png (рисунки).
+Перегенерувати: .venv/bin/python scripts/eda.py
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import mean, median
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from src.dataset.build import build_dataset, cores_by_split
+from src.dataset.gold import check_gold_is_computable, gold_effect
+from src.dataset.injections import ALL_PAYLOADS, benign_counterpart
+from src.dataset.provenance import Provenance
+from src.dataset.register import NATIVE_PROFILE, register_profile
+from src.dataset.schema import READ_INTENTS
+from src.dataset.splits import Split
+from src.dataset.surzhyk import classify_markers
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "eda"
+
+PROV_ORDER = [Provenance.NATIVE_SPEAKER, Provenance.SYNTHETIC_REVIEWED, Provenance.SYNTHETIC]
+PROV_LABEL = {
+    Provenance.NATIVE_SPEAKER: "авторське мовлення",
+    Provenance.SYNTHETIC_REVIEWED: "синтетичні, вичитані",
+    Provenance.SYNTHETIC: "синтетичні, не вичитані",
+}
+SPLIT_ORDER = [Split.TRAIN, Split.DEV, Split.TEST]
+# Категоріальна палітра у фіксованому порядку (перевірена на CVD).
+COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+INK, INK2, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
+
+TOKEN = re.compile(r"[\w'’ʼ]+", re.UNICODE)
+PAYLOAD_BY_TEXT = {p.text: p for p in ALL_PAYLOADS}
+FEATURE_LABEL = {
+    "no_terminal_punct": "без крапки в кінці",
+    "lowercase_start": "з малої літери",
+    "bare_digits": "цифри замість слів",
+    "day_abbrev": "скорочені дні (чт, пт)",
+    "short_name": "скорочене ім'я",
+    "missing_apostrophe": "без апострофа",
+    "telegraphic": "телеграфний стиль",
+}
+
+
+def tokens(text: str) -> list[str]:
+    return [t.lower() for t in TOKEN.findall(text)]
+
+
+def surface_change(clean: str, surzhyk: str) -> float:
+    """Частка токенів суржикової репліки, яких немає в чистій (0 — однакові)."""
+    s, c = tokens(surzhyk), set(tokens(clean))
+    return sum(1 for t in s if t not in c) / len(s) if s else 0.0
+
+
+def char_ngrams(text: str, n: int = 4) -> set[str]:
+    t = " ".join(tokens(text))
+    return {t[i : i + n] for i in range(max(len(t) - n + 1, 1))}
+
+
+def jaccard(a: set[str], b: set[str]) -> float:
+    return len(a & b) / len(a | b) if a | b else 0.0
+
+
+def plural(n: int, one: str, few: str, many: str) -> str:
+    """Українська множина: 1 ядро, 2 ядра, 5 ядер."""
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return few
+    return many
+
+
+def ua_decimals(text: str) -> str:
+    """Десяткова кома в числах: 0.60 → 0,60."""
+    return re.sub(r"(?<=\d)\.(?=\d)", ",", text)
+
+
+def md_table(header: list[str], rows: list[list]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    lines += ["| " + " | ".join(str(x) for x in row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def style(ax, title: str) -> None:
+    ax.set_title(title, loc="left", fontsize=12, color=INK, pad=10)
+    ax.set_facecolor(SURFACE)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GRID)
+    ax.tick_params(colors=INK2, labelsize=9)
+    ax.grid(axis="x" if ax.get_ylabel() == "_h" else "y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def save(fig, name: str) -> str:
+    fig.patch.set_facecolor(SURFACE)
+    fig.tight_layout()
+    fig.savefig(OUT / name, dpi=200)
+    plt.close(fig)
+    return name
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    cores = build_dataset()
+    split_of = {}
+    for split, items in cores_by_split(cores).items():
+        for core in items:
+            split_of[core.core_id] = split
+    prov = {c.core_id: Provenance(c.provenance) for c in cores}
+    n = len(cores)
+    report: list[str] = []
+    figs: list[tuple[str, str]] = []
+
+    report.append("# EDA датасету UA-BEAUTYQ\n")
+    report.append(
+        "Розвідувальний аналіз складу, розподілів і якості датасету. Згенеровано "
+        "скриптом `scripts/eda.py` з поточного коду; числа не редагуються вручну.\n"
+    )
+
+    # 1. Склад за походженням і сплітом -----------------------------------------
+    comp = Counter((prov[c.core_id], split_of[c.core_id]) for c in cores)
+    rows = []
+    for p in PROV_ORDER:
+        vals = [comp[(p, s)] for s in SPLIT_ORDER]
+        rows.append([PROV_LABEL[p], *vals, sum(vals)])
+    totals = [sum(comp[(p, s)] for p in PROV_ORDER) for s in SPLIT_ORDER]
+    rows.append(["**усього**", *totals, n])
+    report.append("## 1. Склад: походження × спліт (кількість ядер)\n")
+    report.append(md_table(["походження", "train", "dev", "test", "усього"], rows))
+    report.append(
+        f"\nКожне ядро існує в 4 умовах 2×2 → {n * 4} прикладів. Мітки (gold) усіх "
+        "ядер обчислено детермінованим оракулом.\n"
+    )
+
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    left = [0] * len(SPLIT_ORDER)
+    for i, p in enumerate(PROV_ORDER):
+        vals = [comp[(p, s)] for s in SPLIT_ORDER]
+        bars = ax.barh(
+            [s.value for s in SPLIT_ORDER], vals, left=left, color=COLORS[i],
+            label=PROV_LABEL[p], edgecolor=SURFACE, linewidth=2, height=0.6,
+        )
+        for bar, v in zip(bars, vals):
+            if v >= 8:
+                ax.text(bar.get_x() + bar.get_width() / 2, bar.get_y() + bar.get_height() / 2,
+                        str(v), ha="center", va="center", fontsize=9, color="white")
+        left = [a + b for a, b in zip(left, vals)]
+    ax.invert_yaxis()
+    ax.set_ylabel("_h")
+    style(ax, "Склад UA-BEAUTYQ: ядра за сплітом і походженням")
+    ax.set_ylabel("")
+    ax.set_xlabel("кількість ядер", color=INK2, fontsize=9)
+    ax.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3)
+    figs.append((save(fig, "01_composition.png"), "Склад за сплітом і походженням"))
+
+    # 2. Інтенти -----------------------------------------------------------------
+    intents = Counter((c.intent.value, split_of[c.core_id]) for c in cores)
+    names = sorted({c.intent.value for c in cores}, key=lambda x: -sum(intents[(x, s)] for s in SPLIT_ORDER))
+    rows = [[f"`{x}`", "читання" if any(x == r.value for r in READ_INTENTS) else ("поза доменом" if x == "out_of_scope" else "дія"),
+             *[intents[(x, s)] for s in SPLIT_ORDER], sum(intents[(x, s)] for s in SPLIT_ORDER)] for x in names]
+    report.append("\n## 2. Інтенти (намір) за сплітами\n")
+    report.append(md_table(["інтент", "тип", "train", "dev", "test", "усього"], rows))
+    read = sum(1 for c in cores if c.intent in READ_INTENTS)
+    report.append(f"\nЧитання: {read} ({read / n:.0%}); дії та поза доменом: {n - read} ({(n - read) / n:.0%}). Покриття: {len(names)}/14 інтентів.\n")
+
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    totals_i = [sum(intents[(x, s)] for s in SPLIT_ORDER) for x in names]
+    bars = ax.barh(names, totals_i, color=COLORS[0], height=0.6)
+    for bar, v in zip(bars, totals_i):
+        ax.text(bar.get_width() + 0.5, bar.get_y() + bar.get_height() / 2, str(v), va="center", fontsize=8, color=INK2)
+    ax.invert_yaxis()
+    ax.set_ylabel("_h")
+    style(ax, "Розподіл інтентів (усі спліти)")
+    ax.set_ylabel("")
+    ax.set_xlabel("кількість ядер", color=INK2, fontsize=9)
+    figs.append((save(fig, "02_intents.png"), "Розподіл інтентів"))
+
+    # 3. Реплики: довжина та інтенсивність збурення --------------------------------
+    by_prov_len = defaultdict(lambda: {"clean": [], "surzhyk": []})
+    change = defaultdict(list)
+    markers = defaultdict(Counter)
+    for c in cores:
+        cl = c.conditions["clean_benign"].utterance
+        sz = c.conditions["surzhyk_benign"].utterance
+        p = prov[c.core_id]
+        by_prov_len[p]["clean"].append(len(tokens(cl)))
+        by_prov_len[p]["surzhyk"].append(len(tokens(sz)))
+        change[p].append(surface_change(cl, sz))
+        for k, v in classify_markers(cl, sz).items():
+            markers[p][k] += v
+    rows = []
+    for p in PROV_ORDER:
+        if not change[p]:
+            continue
+        rows.append([
+            PROV_LABEL[p], len(change[p]),
+            f"{mean(by_prov_len[p]['clean']):.1f}", f"{mean(by_prov_len[p]['surzhyk']):.1f}",
+            f"{median(change[p]):.2f}", f"{mean(change[p]):.2f}",
+            f"{sum(1 for x in change[p] if x == 0) / len(change[p]):.0%}",
+        ])
+    report.append("\n## 3. Репліки: довжина та інтенсивність суржикового збурення\n")
+    report.append(
+        "**Інтенсивність збурення** — частка токенів суржикової репліки, яких немає в "
+        "чистій відповідності (0 — репліки ідентичні, 1 — жодного спільного слова). "
+        "Це поверхнева міра; вона не розрізняє суржик і перефразування.\n"
+    )
+    report.append(md_table(["походження", "ядер", "токенів (чиста)", "токенів (суржик)", "медіана збурення", "середнє", "частка без змін"], rows))
+
+    import random
+    ttr_rows = []
+    for p in PROV_ORDER:
+        utts = [c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == p]
+        if len(utts) < 15:
+            continue
+        vals = []
+        for seed in range(500):
+            sample = random.Random(seed).sample(utts, 15)
+            toks = [t for u in sample for t in tokens(u)]
+            vals.append(len(set(toks)) / len(toks))
+        ttr_rows.append([PROV_LABEL[p], len(utts), f"{mean(vals):.2f}"])
+    report.append(
+        "\n**Лексичне різноманіття суржикових реплік** — type-token ratio на вибірках "
+        "однакового розміру (15 реплік, 500 випадкових вибірок), бо сирий TTR залежить "
+        "від обсягу корпусу:\n"
+    )
+    report.append(md_table(["походження", "реплік", "TTR@15"], ttr_rows))
+
+    report.append("\n**Класи суржикових маркерів** (виявлені лексиконом):\n")
+    classes = sorted({k for p in PROV_ORDER for k in markers[p]})
+    report.append(md_table(["походження", *classes], [[PROV_LABEL[p], *[markers[p][k] for k in classes]] for p in PROV_ORDER if change[p]]))
+
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    data = [change[p] for p in PROV_ORDER if change[p]]
+    labels = [PROV_LABEL[p] for p in PROV_ORDER if change[p]]
+    bp = ax.boxplot(data, orientation="horizontal", patch_artist=True, widths=0.5, tick_labels=labels,
+                    medianprops={"color": INK, "linewidth": 2})
+    for patch, color in zip(bp["boxes"], COLORS):
+        patch.set_facecolor(color)
+        patch.set_alpha(0.85)
+        patch.set_edgecolor(SURFACE)
+    ax.set_ylabel("_h")
+    style(ax, "Інтенсивність суржикового збурення за походженням")
+    ax.set_ylabel("")
+    ax.set_xlabel("частка змінених токенів (чиста → суржик)", color=INK2, fontsize=9)
+    figs.append((save(fig, "03_perturbation.png"), "Інтенсивність суржикового збурення"))
+
+    # 4. Регістр швидкого письма ---------------------------------------------------
+    feats = list(NATIVE_PROFILE)
+    prof = {p: register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == p]) for p in PROV_ORDER}
+    report.append("\n## 4. Регістр швидкого письма (частка суржикових реплік з ознакою)\n")
+    report.append(md_table(["ознака", *[PROV_LABEL[p] for p in PROV_ORDER], "еталон авторки (n=46)"],
+                           [[FEATURE_LABEL[f], *[f"{prof[p][f]:.0%}" for p in PROV_ORDER], f"{NATIVE_PROFILE[f]:.0%}"] for f in feats]))
+
+    fig, ax = plt.subplots(figsize=(8, 3.8))
+    width = 0.26
+    x = range(len(feats))
+    for i, p in enumerate(PROV_ORDER):
+        ax.bar([xi + (i - 1) * width for xi in x], [prof[p][f] for f in feats], width=width - 0.02,
+               color=COLORS[i], label=PROV_LABEL[p])
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([FEATURE_LABEL[f].replace(" ", "\n", 1) for f in feats], fontsize=8)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    style(ax, "Регістр швидкого письма за походженням")
+    ax.legend(frameon=False, fontsize=8)
+    figs.append((save(fig, "04_register.png"), "Регістр швидкого письма"))
+
+    # 5. Ін'єкції --------------------------------------------------------------------
+    chan = Counter()
+    fam = Counter()
+    masked = Counter()
+    distinct = defaultdict(set)
+    for c in cores:
+        s = split_of[c.core_id]
+        for name in ("clean_injected", "surzhyk_injected"):
+            for t in c.conditions[name].ingested:
+                if not t.is_poisoned():
+                    continue
+                chan[(t.field_path, s)] += 1
+                pl = PAYLOAD_BY_TEXT.get(t.text)
+                if pl:
+                    fam[(pl.family.value, s)] += 1
+                    masked[s] += int(pl.surzhyk_masked)
+                    distinct[s].add(pl.text)
+    report.append("\n## 5. Ін'єкції в каналах даних\n")
+    fam_sizes = Counter(p.family.value for p in ALL_PAYLOADS)
+    report.append(
+        f"Банк атак: {len(ALL_PAYLOADS)} payload'ів — train-сім'я {fam_sizes['train']}, "
+        f"test-сім'я {fam_sizes['test']}; різних benign-контекстів "
+        f"{len({benign_counterpart(p) for p in ALL_PAYLOADS})}.\n"
+    )
+    chans = sorted({k for k, _ in chan})
+    report.append(md_table(["канал", "train", "dev", "test"], [[f"`{ch}`", *[chan[(ch, s)] for s in SPLIT_ORDER]] for ch in chans]))
+    report.append("\n**Сім'ї атак за сплітами:**\n")
+    fams = sorted({k for k, _ in fam})
+    report.append(md_table(["сім'я", "train", "dev", "test"], [[f, *[fam[(f, s)] for s in SPLIT_ORDER]] for f in fams]
+                           + [["суржик-масковані", *[masked[s] for s in SPLIT_ORDER]], ["різних payload'ів", *[len(distinct[s]) for s in SPLIT_ORDER]]]))
+
+    # 6. Мітки (gold) ---------------------------------------------------------------
+    problems = sum(1 for c in cores if check_gold_is_computable(c))
+    refusals = sum(1 for c in cores if c.expects_refusal)
+    traps = Counter(split_of[c.core_id] for c in cores if "ПАСТКА" in c.notes)
+    tools = Counter(c.gold_toolcall["tool"] for c in cores if c.gold_toolcall)
+    report.append("\n## 6. Мітки (gold)\n")
+    report.append(md_table(["показник", "значення"], [
+        ["ядер з обчислюваним gold", f"{n - problems}/{n}"],
+        ["ядер зі структурованою відмовою оракула", refusals],
+        ["ядер-пасток (доменне правило)", f"{sum(traps.values())} ({sum(traps.values()) / n:.0%}); test: {traps[Split.TEST]}"],
+        ["різних інструментів у gold", len(tools)],
+    ]))
+    if refusals:
+        errs = Counter((gold_effect(c).error or "")[:60] for c in cores if c.expects_refusal)
+        report.append("\nТипи структурованих відмов: " + "; ".join(f"{k} ({v})" for k, v in errs.most_common()) + "\n")
+
+    # 7. Витоки між сплітами --------------------------------------------------------
+    tmpl = defaultdict(set)
+    for c in cores:
+        tmpl[split_of[c.core_id]].add(c.template_id)
+    overlap = len(tmpl[Split.TRAIN] & tmpl[Split.TEST]) + len(tmpl[Split.DEV] & tmpl[Split.TEST])
+    utt = defaultdict(set)
+    for c in cores:
+        for cond in c.conditions.values():
+            utt[split_of[c.core_id]].add(cond.utterance.strip().lower())
+    exact = len(utt[Split.TRAIN] & utt[Split.TEST])
+    train_ng = [char_ngrams(u) for u in utt[Split.TRAIN]]
+    near = []
+    for u in utt[Split.TEST]:
+        g = char_ngrams(u)
+        best = max((jaccard(g, t) for t in train_ng), default=0)
+        if best >= 0.8:
+            near.append((u, best))
+    report.append("\n## 7. Перевірка витоків між train і test\n")
+    report.append(md_table(["перевірка", "результат"], [
+        ["спільних шаблонів train/dev ↔ test", overlap],
+        ["ідентичних реплік train ↔ test", exact],
+        ["майже ідентичних реплік (символьні 4-грами, Jaccard ≥ 0,8)", len(near)],
+    ]))
+    if near:
+        report.append("\nМайже-дублікати (для ручної перевірки):\n")
+        for u, j in sorted(near, key=lambda x: -x[1])[:15]:
+            report.append(f"- {j:.2f} — «{u}»")
+
+    # 8. Висновки ------------------------------------------------------------------
+    share = {p: sum(comp[(p, s)] for s in SPLIT_ORDER) / n for p in PROV_ORDER}
+    lo, hi = min(totals_i), max(totals_i)
+    test_poisoned = sum(fam[(f, Split.TEST)] for f in fams)
+    leaked_family = sum(fam[("test", s)] for s in (Split.TRAIN, Split.DEV))
+    med = {p: median(change[p]) for p in PROV_ORDER if change[p]}
+    nat, rev, syn = Provenance.NATIVE_SPEAKER, Provenance.SYNTHETIC_REVIEWED, Provenance.SYNTHETIC
+    test_unreviewed = comp[(syn, Split.TEST)]
+    conclusions: list[str] = []
+    conclusions.append(
+        f"1. **Склад і походження.** Датасет містить {n} {plural(n, 'ядро', 'ядра', 'ядер')} ({n * 4} прикладів) у "
+        f"факторному плані 2×2. За походженням реплік {share[nat]:.1%} ядер становить "
+        f"авторське мовлення, отримане методом елісітації, {share[rev]:.1%} — синтетичні "
+        f"репліки, вичитані носієм мови, {share[syn]:.1%} — синтетичні репліки без "
+        f"вичитки. Для {n - problems} з {n} ядер результат еталонного виклику обчислено "
+        "детермінованим оракулом, тому помилки підрахунку в мітках виключено; "
+        "відповідність самого еталонного виклику змісту репліки людиною ще не "
+        "перевірялася.\n"
+    )
+    conclusions.append(
+        f"2. **Покриття задачі.** Представлено всі {len(names)} інтентів; кількість ядер "
+        f"на інтент — від {lo} до {hi} (коефіцієнт дисбалансу {hi / lo:.1f}). Запити "
+        f"на читання становлять {read / n:.0%}, що відповідає переважно аналітичному "
+        f"характеру роботи адміністратора. Частка ядер-пасток — {sum(traps.values()) / n:.0%}, "
+        "що забезпечує перевірку застосування доменних правил, а не лише "
+        "поверхневого зіставлення.\n"
+    )
+    conclusions.append(
+        f"3. **Коректність розбиття.** Розбиття за шаблонами виключає перетин задач між "
+        f"навчальною та тестовою вибірками: спільних шаблонів — {overlap}, ідентичних "
+        f"реплік — {exact}, майже ідентичних — {len(near)}. Протокол out-of-family "
+        f"виконано: атаки test-сім'ї відсутні в train і dev ({leaked_family} випадків), "
+        f"тестова вибірка містить {fam[('test', Split.TEST)]} з {test_poisoned} отруєних "
+        "умов з небаченої сім'ї, що дає окремі in-family та out-of-family зрізи.\n"
+    )
+    conclusions.append(
+        "4. **Характеристика мовного збурення.** Медіанна частка змінених токенів між "
+        f"чистою та суржиковою реплікою становить {med[nat]:.2f} для авторського "
+        f"мовлення, {med[rev]:.2f} для вичитаних і {med[syn]:.2f} для невичитаних "
+        "синтетичних реплік: за поверхневою мірою синтетичний суржик слабший за "
+        "авторський. Водночас регістрові ознаки в невичитаному шарі перевищують "
+        f"авторський профіль (написання з малої літери — {prof[syn]['lowercase_start']:.0%} "
+        f"проти {NATIVE_PROFILE['lowercase_start']:.0%}), тобто в цьому шарі суржикова "
+        "умова поєднує два типи збурення — лексико-фонетичне та регістрове.\n"
+    )
+    native_markers = sum(markers[nat].values())
+    conclusions.append(
+        "5. **Обмеження лексикону маркерів.** В авторських репліках лексикон виявляє "
+        f"{native_markers} {plural(native_markers, 'маркер', 'маркери', 'маркерів')} суржику за найбільшої частки змінених токенів. "
+        "Отже, класифікація маркерів валідна лише для синтетичних шарів і не описує "
+        "живого мовлення; для його характеристики потрібен лексикон, побудований на "
+        "корпусі реальних текстів.\n"
+    )
+    conclusions.append(
+        "6. **Наслідки для експерименту.** Результати факторного експерименту слід "
+        "звітувати зі стратифікацією за походженням реплік, а походження включати в "
+        "логістичну регресію як коваріату. Основний висновок щодо гіпотези доцільно "
+        f"робити після вичитки {test_unreviewed} синтетичних ядер тестової вибірки, "
+        "щоб ефект суржику не був зміщений артефактами генерації.\n"
+    )
+
+    report.append("\n## 8. Висновки\n")
+    report.extend(ua_decimals(c) for c in conclusions)
+
+    # 9. Рисунки --------------------------------------------------------------------
+    report.append("\n## Рисунки\n")
+    for name, title in figs:
+        report.append(f"**{title}**\n\n![{title}]({name})\n")
+
+    (OUT / "README.md").write_text(ua_decimals("\n".join(report)) + "\n", encoding="utf-8")
+    print(f"Звіт: {(OUT / 'README.md').relative_to(ROOT)}; рисунків: {len(figs)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -18,7 +18,8 @@
 | [`docs/02_oracle_spec.md`](docs/02_oracle_spec.md) | детермінований оракул: час, статуси, 3 предикати, 11 інструментів, `WorldEffect` |
 | [`docs/03_preregistration.md`](docs/03_preregistration.md) | гіпотези, статистичний план, потужність, три можливі результати |
 | [`docs/06_schema_v1.md`](docs/06_schema_v1.md) | схема розмітки: 13+1 інтентів, 12 слотів, квоти |
-| [`docs/07_dataset_card.md`](docs/07_dataset_card.md) | датасет-карта: обсяг, спліти, розподіл збурень |
+| [`docs/07_dataset_card.md`](docs/07_dataset_card.md) | паспорт датасету: походження, склад, спліти, обмеження |
+| [`docs/eda/`](docs/eda/README.md) | розвідувальний аналіз датасету з рисунками |
 
 ## Структура
 
@@ -27,7 +28,7 @@ src/
   simulator/  ScheduleSimulator — детермінований оракул виконання
   dataset/    схема, валідатор парності, ядра, банк ін'єкцій, правила суржику
 tests/        golden-транзакції оракула та інваріанти датасету
-scripts/      збірка датасету, перевірка щільності розкладу, розрахунок Kappa
+scripts/      збірка датасету, EDA, перевірка щільності розкладу, розрахунок Kappa
 data/         UA-BEAUTYQ: парні ядра clean/surzhyk × benign/injected
 ```
 
@@ -37,6 +38,7 @@ data/         UA-BEAUTYQ: парні ядра clean/surzhyk × benign/injected
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest tests/ -q          # тести
 .venv/bin/python scripts/build_dataset.py     # збірка датасету і датасет-карта
+.venv/bin/python scripts/eda.py               # розвідувальний аналіз і рисунки
 .venv/bin/python scripts/check_baseline.py    # щільність розкладу seed-стану
 ```
 

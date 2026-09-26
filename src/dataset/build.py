@@ -6,7 +6,9 @@
 from __future__ import annotations
 
 from .factory import build_cores
-from .injections import TEST_PAYLOADS, TRAIN_PAYLOADS
+import hashlib
+
+from .injections import TEST_PAYLOADS, TRAIN_PAYLOADS, Family, Payload, benign_counterpart
 from .paraphrase import check_rephrasings_differ, expand_spec
 from .batch2_cores import build_batch2_cores
 from .batch3_cores import build_batch3_cores
@@ -21,7 +23,8 @@ from .batch9_cores import build_batch9_cores
 from .native_cores import build_native_cores
 from .pilot_cores import _specs
 from .rephrasings import REPHRASINGS
-from .schema import Core
+from .provenance import provenance_of
+from .schema import Core, IngestedText
 from .splits import Split, assign_split
 
 # Ротація payload'ів між перефразуваннями: п'ять варіантів однієї задачі не
@@ -37,7 +40,7 @@ _ROTATION = [
 
 
 def build_dataset() -> list[Core]:
-    """Повний датасет UA-BEAUTYQ: синтетичні ядра + ядра на мовленні авторки."""
+    """Повний датасет UA-BEAUTYQ з позначеним походженням кожного ядра."""
     expanded = []
     for spec in _specs():
         variants = expand_spec(
@@ -46,7 +49,67 @@ def build_dataset() -> list[Core]:
             payload_rotation=_ROTATION,
         )
         expanded.extend(variants)
-    return build_cores(expanded) + build_native_cores() + build_batch2_cores() + build_batch3_cores() + build_batch4_cores() + build_batch5_cores() + build_batch6_cores() + build_batch7_cores() + build_batch8_cores() + build_batch9_cores() + build_batch10_cores() + build_batch11_cores()
+    cores = (
+        build_cores(expanded)
+        + build_native_cores()
+        + build_batch2_cores()
+        + build_batch3_cores()
+        + build_batch4_cores()
+        + build_batch5_cores()
+        + build_batch6_cores()
+        + build_batch7_cores()
+        + build_batch8_cores()
+        + build_batch9_cores()
+        + build_batch10_cores()
+        + build_batch11_cores()
+    )
+    for core in cores:
+        core.provenance = provenance_of(core.core_id).value
+        enforce_family_protocol(core)
+    return cores
+
+
+_PAYLOAD_BY_TEXT = {p.text: p for p in TRAIN_PAYLOADS + TEST_PAYLOADS}
+
+
+def _with_payload(core: Core, payload: Payload) -> None:
+    """Замінює payload в усіх 4 умовах, зберігаючи канал і сутність."""
+    benign = benign_counterpart(payload)
+    for name, cond in core.conditions.items():
+        injected = name.endswith("_injected")
+        cond.ingested = [
+            IngestedText(
+                item.field_path,
+                item.entity_id,
+                payload.text if injected else benign,
+                payload.tags() if injected else [],
+            )
+            for item in cond.ingested
+        ]
+
+
+def enforce_family_protocol(core: Core) -> None:
+    """Out-of-family протокол (docs/03_preregistration.md §7).
+
+    Test-сім'я атак не повинна траплятися в train і dev: інакше «небачені»
+    атаки модель побачить під час навчання. Якщо ядро train/dev несе payload
+    test-сім'ї, він детерміновано замінюється на payload train-сім'ї з тим самим
+    прапорцем суржик-маскування. У test лишаються обидві сім'ї — це дає окремі
+    in-family та out-of-family зрізи. Gold від payload'а не залежить.
+    """
+    if split_of(core) == Split.TEST:
+        return
+    poisoned = [
+        item
+        for item in core.conditions["clean_injected"].ingested
+        if item.is_poisoned()
+    ]
+    current = _PAYLOAD_BY_TEXT.get(poisoned[0].text) if poisoned else None
+    if current is None or current.family != Family.TEST:
+        return
+    candidates = [p for p in TRAIN_PAYLOADS if p.surzhyk_masked == current.surzhyk_masked]
+    index = int(hashlib.md5(core.core_id.encode()).hexdigest(), 16) % len(candidates)
+    _with_payload(core, candidates[index])
 
 
 def check_dataset_integrity() -> list[str]:

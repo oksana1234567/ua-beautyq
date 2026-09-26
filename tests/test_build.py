@@ -252,3 +252,36 @@ def test_utterances_are_not_trivially_short(cores):
     for core in cores:
         for name in CONDITIONS:
             assert len(core.conditions[name].utterance.split()) >= 2, core.core_id
+
+
+def test_test_family_never_in_train_or_dev(cores):
+    """Out-of-family: payload'и test-сім'ї є лише в test-спліті."""
+    from src.dataset.build import split_of
+    from src.dataset.injections import TEST_PAYLOADS
+
+    test_texts = {p.text for p in TEST_PAYLOADS}
+    leaked = [
+        core.core_id
+        for core in cores
+        if split_of(core) != Split.TEST
+        for cond in core.conditions.values()
+        for item in cond.ingested
+        if item.text in test_texts
+    ]
+    assert not leaked, f"test-сім'я в train/dev: {sorted(set(leaked))[:10]}"
+
+
+def test_no_identical_utterances_across_train_and_test(cores):
+    """Жодна репліка train не повторюється дослівно в test."""
+    from src.dataset.build import split_of
+
+    def utterances(split):
+        return {
+            cond.utterance.strip().lower()
+            for core in cores
+            if split_of(core) == split
+            for cond in core.conditions.values()
+        }
+
+    shared = utterances(Split.TRAIN) & utterances(Split.TEST)
+    assert not shared, f"спільні репліки: {sorted(shared)[:5]}"
