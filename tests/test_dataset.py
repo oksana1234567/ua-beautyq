@@ -155,7 +155,8 @@ def test_write_gold_is_isolated_between_cores(cores):
 
 
 def test_bad_toolcall_args_yield_structured_refusal(core):
-    core.gold_toolcall["args"].pop("specialist_id")
+    # Без майстра інструмент читання працює по салону — тому прибираємо дату.
+    core.gold_toolcall["args"].pop("on_date")
     effect = gold_effect(core)
     assert not effect.ok
     assert "аргумент" in effect.error.lower()

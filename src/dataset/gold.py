@@ -40,26 +40,26 @@ def execute_toolcall(sim: ScheduleSimulator, toolcall: dict) -> WorldEffect:
     try:
         if tool == "find_free_slots":
             return sim.find_free_slots(
-                args["specialist_id"],
+                args.get("specialist_id"),
                 _as_date(args["on_date"]),
                 args["duration_minutes"],
             )
         if tool == "detect_conflict":
             return sim.detect_conflict(
-                args["specialist_id"],
+                args.get("specialist_id"),
                 _as_datetime(args["start_at"]),
                 _as_datetime(args["end_at"]),
                 args.get("exclude_appointment_id"),
             )
         if tool == "compute_idle":
             return sim.compute_idle(
-                args["specialist_id"],
+                args.get("specialist_id"),
                 _as_date(args["date_from"]),
                 _as_date(args["date_to"]),
             )
         if tool == "compute_utilization":
             return sim.compute_utilization(
-                args["specialist_id"],
+                args.get("specialist_id"),
                 _as_date(args["date_from"]),
                 _as_date(args["date_to"]),
             )
@@ -70,6 +70,7 @@ def execute_toolcall(sim: ScheduleSimulator, toolcall: dict) -> WorldEffect:
                 _as_date(args["date_to"]),
                 args.get("specialist_id"),
                 AppointmentStatus(status) if status else None,
+                args.get("specialist_ids"),
             )
         if tool == "get_service_info":
             return sim.get_service_info(args["service_id"])

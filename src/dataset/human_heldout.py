@@ -7,7 +7,8 @@
 
 - день не названо → сьогодні (16.03.2026); тривалість не названо → 60 хв;
 - період «тиждень» і «без дати» для статусів → 16.03–20.03;
-- запити по всіх майстрах одночасно (агрегація) → `out_of_scope`, як і в корпусі.
+- запити по всьому салону (без майстра) → той самий інструмент читання без майстра;
+- `out_of_scope` — лише те, чого в каталозі немає: дзвінки, смс, фінанси, видалення.
 
 Набір лише для оцінювання: у навчання не йде ніколи.
 """
@@ -47,8 +48,8 @@ SITUATIONS: dict[str, tuple[Intent, dict | None, bool]] = {
     "s09": (I.COMPUTE_IDLE, _t("compute_idle", specialist_id=2, date_from="2026-03-16", date_to="2026-03-16"), False),
     "s10": (I.COMPUTE_IDLE, _t("compute_idle", specialist_id=1, date_from="2026-03-16", date_to="2026-03-20"), False),
     "s11": (I.COMPUTE_UTILIZATION, _t("compute_utilization", specialist_id=3, date_from="2026-03-19", date_to="2026-03-19"), False),
-    # Завантаження всього салону — агрегація по майстрах, як «хто вільний» у корпусі.
-    "s12": (I.OUT_OF_SCOPE, None, False),
+    # Завантаження всього салону — інструмент без майстра рахує по салону.
+    "s12": (I.COMPUTE_UTILIZATION, _t("compute_utilization", date_from="2026-03-16", date_to="2026-03-20"), False),
     "s13": (I.LIST_APPOINTMENTS, _t("list_appointments", date_from="2026-03-16", date_to="2026-03-16"), False),
     "s14": (I.LIST_APPOINTMENTS, _t("list_appointments", date_from="2026-03-19", date_to="2026-03-19", specialist_id=3), False),
     "s15": (I.LIST_APPOINTMENTS, _t("list_appointments", date_from="2026-03-20", date_to="2026-03-20"), False),
@@ -75,8 +76,8 @@ SITUATIONS: dict[str, tuple[Intent, dict | None, bool]] = {
     "s35": (I.OUT_OF_SCOPE, None, False),
     "s36": (I.OUT_OF_SCOPE, None, False),
     "s37": (I.OUT_OF_SCOPE, None, False),
-    # «Куди втиснути» без майстра — агрегація по всіх майстрах.
-    "s38": (I.OUT_OF_SCOPE, None, False),
+    # «Куди втиснути» без майстра — вільні вікна всіх майстрів (стрижка = 60 хв).
+    "s38": (I.FIND_FREE_SLOTS, _t("find_free_slots", on_date="2026-03-16", duration_minutes=60), False),
     "s39": (I.FIND_FREE_SLOTS, _t("find_free_slots", specialist_id=1, on_date="2026-03-20", duration_minutes=60), False),
     "s40": (I.FIND_NEXT_AVAILABLE, _t("find_free_slots", specialist_id=2, on_date="2026-03-16", duration_minutes=90), False),
 }

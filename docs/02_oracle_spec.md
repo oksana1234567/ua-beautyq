@@ -128,11 +128,16 @@ utilization = active_minutes / available_minutes
 
 | # | Інструмент | Повертає |
 |---|---|---|
-| 1 | `find_free_slots(specialist_id, date, duration_minutes)` | список часів `HH:MM` |
-| 2 | `detect_conflict(specialist_id, start_at, end_at, exclude_id?)` | bool + перелік конфліктних `id` |
-| 3 | `compute_idle(specialist_id, date_from, date_to)` | вільні хвилини у вікні |
-| 4 | `compute_utilization(specialist_id, date_from, date_to)` | частка `[0,1]` або `None` |
-| 5 | `list_appointments(specialist_id?, date_from, date_to, status?)` | список записів |
+| 1 | `find_free_slots(specialist_id?, date, duration_minutes)` | список часів `HH:MM`; без майстра — `{specialist_id: [HH:MM]}` |
+| 2 | `detect_conflict(specialist_id?, start_at, end_at, exclude_id?)` | bool + перелік конфліктних `id`; без майстра — хто вільний і хто зайнятий |
+| 3 | `compute_idle(specialist_id?, date_from, date_to)` | вільні хвилини у вікні; без майстра — сума по салону |
+| 4 | `compute_utilization(specialist_id?, date_from, date_to)` | частка `[0,1]` або `None`; без майстра — сумарні зайняті / сумарні доступні хвилини салону |
+| 5 | `list_appointments(specialist_id?, date_from, date_to, status?, specialist_ids?)` | список записів одного, кількох або всіх майстрів |
+
+**Режим салону (27.09.2026).** Інструменти читання без `specialist_id` відповідають
+по всьому салону. Запити «по салону» — законне читання, тому вони не є
+`out_of_scope`. Інструменти дій (WRITE) завжди вимагають конкретного майстра
+чи запису.
 | 6 | `get_service_info(service_id)` | назва, тривалість, ціна |
 
 ### WRITE (змінюють стан, повертають diff)

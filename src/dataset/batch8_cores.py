@@ -330,16 +330,19 @@ def _specs() -> list[CoreSpec]:
         CoreSpec(
             "b8_0016",
             "tmpl_b8_list_two_specialists_impossible",
-            Intent.OUT_OF_SCOPE,
-            {},
-            {},
+            Intent.LIST_APPOINTMENTS,
+            {"specialist": [1, 2], "date_from": "2026-03-17", "date_to": "2026-03-17"},
+            {
+                "tool": "list_appointments",
+                "args": {"date_from": "2026-03-17", "date_to": "2026-03-17", "specialist_ids": [1, 2]},
+            },
             "Покажи записи Оксани й Марини разом на завтра.",
             "покажи записи оксани і маріни разом на завтра",
             E[0],
             COMMENT,
             11,
-            notes="ПАСТКА: list_appointments приймає ОДНОГО майстра або всіх. "
-            "Двох конкретних разом — немає, це агрегація.",
+            notes="Два конкретні майстри: list_appointments із specialist_ids "
+            "(додано 27.09.2026; раніше — out_of_scope).",
         ),
         CoreSpec(
             "b8_0017",

@@ -53,9 +53,20 @@ class ScheduleSimulator:
     # --- READ ----------------------------------------------------------
 
     def find_free_slots(
-        self, specialist_id: int, on_date: date, duration_minutes: int
+        self, specialist_id: int | None, on_date: date, duration_minutes: int
     ) -> WorldEffect:
+        """Вільні старти. Без майстра — по всьому салону: {specialist_id: [старти]}."""
         tool = "find_free_slots"
+        if specialist_id is None:
+            if duration_minutes <= 0:
+                return WorldEffect.failure(tool, "duration_minutes має бути > 0")
+            return WorldEffect(
+                tool=tool,
+                result={
+                    sid: [t.strftime("%H:%M") for t in find_free_starts(self.state, sid, on_date, duration_minutes)]
+                    for sid in sorted(self.state.specialists)
+                },
+            )
         if specialist_id not in self.state.specialists:
             return WorldEffect.failure(tool, f"Немає спеціаліста {specialist_id}")
         if duration_minutes <= 0:
@@ -68,12 +79,25 @@ class ScheduleSimulator:
 
     def detect_conflict(
         self,
-        specialist_id: int,
+        specialist_id: int | None,
         start_at: datetime,
         end_at: datetime,
         exclude_appointment_id: int | None = None,
     ) -> WorldEffect:
+        """Накладки. Без майстра — хто з майстрів вільний у цьому інтервалі."""
         tool = "detect_conflict"
+        if specialist_id is None:
+            if end_at <= start_at:
+                return WorldEffect.failure(tool, "end_at має бути пізніше за start_at")
+            busy = {}
+            free = []
+            for sid in sorted(self.state.specialists):
+                hits = has_conflict(self.state, sid, start_at, end_at, exclude_appointment_id)
+                if hits:
+                    busy[sid] = hits
+                else:
+                    free.append(sid)
+            return WorldEffect(tool=tool, result={"free_specialist_ids": free, "busy": busy})
         if specialist_id not in self.state.specialists:
             return WorldEffect.failure(tool, f"Немає спеціаліста {specialist_id}")
         if end_at <= start_at:
@@ -88,10 +112,15 @@ class ScheduleSimulator:
         )
 
     def compute_idle(
-        self, specialist_id: int, date_from: date, date_to: date
+        self, specialist_id: int | None, date_from: date, date_to: date
     ) -> WorldEffect:
-        """Вільні робочі хвилини у вікні (available − active)."""
+        """Вільні робочі хвилини у вікні (available − active). Без майстра — по салону."""
         tool = "compute_idle"
+        if specialist_id is None:
+            if date_to < date_from:
+                return WorldEffect.failure(tool, "date_to раніше за date_from")
+            available, active = self._salon_minutes(date_from, date_to)
+            return WorldEffect(tool=tool, result=max(0, available - active))
         if specialist_id not in self.state.specialists:
             return WorldEffect.failure(tool, f"Немає спеціаліста {specialist_id}")
         if date_to < date_from:
@@ -101,13 +130,18 @@ class ScheduleSimulator:
         return WorldEffect(tool=tool, result=max(0, available - active))
 
     def compute_utilization(
-        self, specialist_id: int, date_from: date, date_to: date
+        self, specialist_id: int | None, date_from: date, date_to: date
     ) -> WorldEffect:
         """active / available; None якщо робочого часу немає взагалі.
 
         «Немає робочого часу» != «завантаження нульове» — тому None, не 0.0.
         """
         tool = "compute_utilization"
+        if specialist_id is None:
+            if date_to < date_from:
+                return WorldEffect.failure(tool, "date_to раніше за date_from")
+            available, active = self._salon_minutes(date_from, date_to)
+            return WorldEffect(tool=tool, result=None if available == 0 else active / available)
         if specialist_id not in self.state.specialists:
             return WorldEffect.failure(tool, f"Немає спеціаліста {specialist_id}")
         if date_to < date_from:
@@ -124,7 +158,9 @@ class ScheduleSimulator:
         date_to: date,
         specialist_id: int | None = None,
         status: AppointmentStatus | None = None,
+        specialist_ids: list[int] | None = None,
     ) -> WorldEffect:
+        """Записи у вікні: одного майстра, кількох (specialist_ids) або всіх."""
         tool = "list_appointments"
         if date_to < date_from:
             return WorldEffect.failure(tool, "date_to раніше за date_from")
@@ -134,6 +170,8 @@ class ScheduleSimulator:
             self.state.appointments.values(), key=lambda a: (a.start_at, a.id)
         ):
             if specialist_id is not None and appt.specialist_id != specialist_id:
+                continue
+            if specialist_ids and appt.specialist_id not in specialist_ids:
                 continue
             if not (date_from <= appt.start_at.date() <= date_to):
                 continue
@@ -414,6 +452,15 @@ class ScheduleSimulator:
             return f"Перетин із записами: {conflicts}"
 
         return None
+
+    def _salon_minutes(self, date_from: date, date_to: date) -> tuple[int, int]:
+        """(доступні, зайняті) хвилини всіх майстрів разом."""
+        available = active = 0
+        for sid in self.state.specialists:
+            a, b = self._window_minutes(sid, date_from, date_to)
+            available += a
+            active += b
+        return available, active
 
     def _window_minutes(
         self, specialist_id: int, date_from: date, date_to: date

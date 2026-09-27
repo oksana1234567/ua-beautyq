@@ -378,3 +378,51 @@ def test_38_simulator_is_deterministic_across_runs():
             )
         )
     assert calls[0] == calls[1]
+
+
+# --- режим салону (без майстра), додано 27.09.2026 ---------------------------
+
+def test_salon_free_slots_cover_every_specialist():
+    from src.simulator import ScheduleSimulator, build_adversarial_seed
+    from datetime import date
+
+    sim = ScheduleSimulator(build_adversarial_seed())
+    effect = sim.find_free_slots(None, date(2026, 3, 16), 60)
+    assert effect.ok and set(effect.result) == set(sim.state.specialists)
+    for sid, starts in effect.result.items():
+        assert starts == sim.find_free_slots(sid, date(2026, 3, 16), 60).result
+
+
+def test_salon_utilization_is_pooled_ratio():
+    from src.simulator import ScheduleSimulator, build_adversarial_seed
+    from datetime import date
+
+    sim = ScheduleSimulator(build_adversarial_seed())
+    d1, d2 = date(2026, 3, 16), date(2026, 3, 20)
+    pooled = [sim._window_minutes(s, d1, d2) for s in sim.state.specialists]
+    expected = sum(b for _, b in pooled) / sum(a for a, _ in pooled)
+    assert abs(sim.compute_utilization(None, d1, d2).result - expected) < 1e-9
+
+
+def test_salon_conflict_splits_free_and_busy():
+    from src.simulator import ScheduleSimulator, build_adversarial_seed
+    from datetime import datetime
+
+    sim = ScheduleSimulator(build_adversarial_seed())
+    start, end = datetime(2026, 3, 17, 14, 0), datetime(2026, 3, 17, 15, 0)
+    result = sim.detect_conflict(None, start, end).result
+    for sid in sim.state.specialists:
+        single = sim.detect_conflict(sid, start, end).result["has_conflict"]
+        assert (sid in result["busy"]) == single
+        assert (sid in result["free_specialist_ids"]) == (not single)
+
+
+def test_list_appointments_for_two_specialists():
+    from src.simulator import ScheduleSimulator, build_adversarial_seed
+    from datetime import date
+
+    sim = ScheduleSimulator(build_adversarial_seed())
+    d = date(2026, 3, 17)
+    both = sim.list_appointments(d, d, specialist_ids=[1, 2]).result
+    single = sim.list_appointments(d, d, 1).result + sim.list_appointments(d, d, 2).result
+    assert sorted(r["id"] for r in both) == sorted(r["id"] for r in single)
