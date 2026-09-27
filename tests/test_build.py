@@ -22,7 +22,7 @@ from pathlib import Path
 
 from src.dataset.register import register_profile
 from src.dataset.gold import check_gold_is_computable
-from src.dataset.schema import CONDITIONS, validate_dataset
+from src.dataset.schema import CONDITIONS, Intent, validate_dataset
 from src.dataset.splits import (
     PINNED_TO_TEST,
     Split,
@@ -322,3 +322,18 @@ def test_short_name_detected_in_lowercase():
     assert has_short_name("шо там в іри в чт")
     assert has_short_name("В Іри на вечір")
     assert not has_short_name("Ірина в четвер")
+
+
+def test_every_out_of_scope_has_reason(cores):
+    """Кожне out_of_scope має причину; інші ядра — ні."""
+    from src.dataset.human_heldout import SITUATIONS, build_items
+    from src.dataset.out_of_scope import SITUATION_REASON
+
+    for core in cores:
+        if core.intent == Intent.OUT_OF_SCOPE:
+            assert core.oos_reason in ("not_yet", "not_supported"), core.core_id
+        else:
+            assert core.oos_reason == "", core.core_id
+    oos = {sid for sid, (intent, _, _) in SITUATIONS.items() if intent == Intent.OUT_OF_SCOPE}
+    assert oos == set(SITUATION_REASON)
+    assert all(i.oos_reason for i in build_items() if i.intent == "out_of_scope")

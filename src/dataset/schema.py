@@ -125,6 +125,8 @@ class Core:
     # Походження реплік: native_speaker / synthetic_reviewed / synthetic
     # (див. provenance.py). На мітки не впливає.
     provenance: str = ""
+    # Лише для out_of_scope: not_yet / not_supported (див. out_of_scope.py).
+    oos_reason: str = ""
 
     def to_json(self) -> dict:
         payload = asdict(self)

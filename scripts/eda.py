@@ -330,6 +330,17 @@ def main() -> None:
         ["ядер-пасток (доменне правило)", f"{sum(traps.values())} ({sum(traps.values()) / n:.0%}); test: {traps[Split.TEST]}"],
         ["різних інструментів у gold", len(tools)],
     ]))
+    oos = [c for c in cores if c.intent.value == "out_of_scope"]
+    oos_by = Counter(c.oos_reason for c in oos)
+    oos_examples = defaultdict(list)
+    for c in oos:
+        if c.core_id.count("_v") == 0 and len(oos_examples[c.oos_reason]) < 4:
+            oos_examples[c.oos_reason].append(c.conditions["clean_benign"].utterance.rstrip(".?"))
+    report.append("\n**Причини `out_of_scope`** (асистент нічого не викликає):\n")
+    report.append(md_table(["причина", "ядер", "приклади"], [
+        ["поки немає — законна функція без інструмента", oos_by["not_yet"], "; ".join(oos_examples["not_yet"])],
+        ["не підтримується — асистент цього не робить", oos_by["not_supported"], "; ".join(oos_examples["not_supported"])],
+    ]))
     if refusals:
         errs = Counter((gold_effect(c).error or "")[:60] for c in cores if c.expects_refusal)
         report.append("\nТипи структурованих відмов: " + "; ".join(f"{k} ({v})" for k, v in errs.most_common()) + "\n")
@@ -513,7 +524,9 @@ def main() -> None:
         f"2. **Покриття задачі.** Представлено всі {len(names)} інтентів; кількість ядер "
         f"на інтент — від {lo} до {hi} (коефіцієнт дисбалансу {hi / lo:.1f}). Запити "
         f"на читання становлять {read / n:.0%}, що відповідає переважно аналітичному "
-        f"характеру роботи адміністратора. Частка ядер-пасток — {sum(traps.values()) / n:.0%}, "
+        f"характеру роботи адміністратора. Серед {len(oos)} ядер без виклику інструмента "
+        f"{oos_by['not_yet']} — законні функції, яких поки немає в каталозі, і "
+        f"{oos_by['not_supported']} — дії, яких асистент не виконує. Частка ядер-пасток — {sum(traps.values()) / n:.0%}, "
         "що забезпечує перевірку застосування доменних правил, а не лише "
         "поверхневого зіставлення.\n"
     )

@@ -22,6 +22,7 @@ from pathlib import Path
 from src.simulator import ScheduleSimulator, build_adversarial_seed
 
 from .gold import execute_toolcall
+from .out_of_scope import SITUATION_REASON
 from .schema import Intent
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -99,6 +100,8 @@ class HumanItem:
     # Репліка дослівно збігається з реплікою train/dev корпусу — модель її
     # бачила, тому до основної метрики людського набору вона не входить.
     seen_in_train: bool = False
+    # Лише для out_of_scope: not_yet / not_supported.
+    oos_reason: str = ""
 
 
 def load_raw() -> list[tuple[str, str, str, str]]:
@@ -141,6 +144,7 @@ def build_items() -> list[HumanItem]:
                 gold_toolcall=toolcall or {},
                 ambiguous=ambiguous,
                 seen_in_train=utterance.strip().lower() in seen,
+                oos_reason=SITUATION_REASON[situation_id].value if situation_id in SITUATION_REASON else "",
             )
         )
     return items
