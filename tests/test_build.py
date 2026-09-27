@@ -364,5 +364,11 @@ def test_dataset_card_numbers_match_dataset(cores):
         f"| {prov['synthetic_reviewed']} |",
         f"{test_prov['native_speaker']} авторських, {test_prov['synthetic_reviewed']} вичитаних",
     ]
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from check_labels import coverage
+
+    cov = coverage(cores)
+    expected.append(f"перевірено {cov['майстер']} / {cov['день']} / {cov['тривалість']} ядро")
     missing = [e for e in expected if e not in card]
     assert not missing, f"паспорт застарів: {missing}"
