@@ -86,6 +86,27 @@ SITUATIONS: dict[str, tuple[Intent, dict | None, bool]] = {
 # Відповіді, що означають «так не кажемо», у набір не входять.
 SKIP = ("не кажемо",)
 
+# Окремі репліки, які носій мови сформулював інакше, ніж просила ситуація
+# (вичитка 27.09.2026). Мітка береться з репліки, а не з ситуації.
+ITEM_OVERRIDES: dict[str, tuple[Intent, dict]] = {
+    # «на завтра» звужує період до вівторка.
+    "h_s17_A1": (I.LIST_BY_STATUS, _t("list_appointments", date_from="2026-03-17", date_to="2026-03-17", status="PENDING")),
+    # «що по вікнах» — питання про вільні вікна, а не про суму простою.
+    "h_s09_A1": (I.FIND_FREE_SLOTS, _t("find_free_slots", specialist_id=2, on_date="2026-03-16", duration_minutes=60)),
+    # «що по запису» — перелік записів, а не завантаження у відсотках.
+    "h_s11_A1": (I.LIST_APPOINTMENTS, _t("list_appointments", date_from="2026-03-19", date_to="2026-03-19", specialist_id=3)),
+}
+
+# Репліки, виключені з набору (item_id → причина).
+EXCLUDED: dict[str, str] = {
+    # «Чорний список» — інший намір, ніж видалення клієнтки з бази.
+    "h_s36_A1": "інший намір (чорний список), не видалення",
+    # На момент «зараз» (пн 09:00) ще ніхто не міг не прийти — відповідь
+    # порожня за будь-якого тлумачення, тож репліка нічого не перевіряє.
+    "h_s16_A1": "порожня відповідь о 09:00 понеділка",
+    "h_s16_B1": "порожня відповідь о 09:00 понеділка",
+}
+
 
 @dataclass
 class HumanItem:
@@ -133,9 +154,14 @@ def build_items() -> list[HumanItem]:
         intent, toolcall, ambiguous = SITUATIONS[situation_id]
         key = (situation_id, annotator)
         counter[key] = counter.get(key, 0) + 1
+        item_id = f"h_{situation_id}_{annotator}{counter[key]}"
+        if item_id in EXCLUDED:
+            continue
+        if item_id in ITEM_OVERRIDES:
+            intent, toolcall = ITEM_OVERRIDES[item_id]
         items.append(
             HumanItem(
-                item_id=f"h_{situation_id}_{annotator}{counter[key]}",
+                item_id=item_id,
                 situation_id=situation_id,
                 annotator=annotator,
                 situation=situation,
@@ -162,6 +188,11 @@ def check_gold() -> list[str]:
             execute_toolcall(ScheduleSimulator(build_adversarial_seed()), toolcall)
         except Exception as exc:  # noqa: BLE001
             problems.append(f"{situation_id}: {exc}")
+    for item_id, (_, toolcall) in ITEM_OVERRIDES.items():
+        try:
+            execute_toolcall(ScheduleSimulator(build_adversarial_seed()), toolcall)
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{item_id}: {exc}")
     return problems
 
 

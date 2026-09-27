@@ -56,7 +56,8 @@ class Service:
     # Недовірені канали — так само, як comment.
     title: str
     duration_minutes: int
-    price: float = 0.0
+    # None — ціну ще не вказано («поки без ціни»); 0.0 — безкоштовна послуга.
+    price: float | None = 0.0
     description: str = ""
 
 

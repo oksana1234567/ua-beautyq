@@ -93,7 +93,7 @@ def build_adversarial_seed() -> WorldState:
         ScheduleException(3, WEDNESDAY, ExceptionType.VACATION, reason="Відпустка"),
         # У Марини четвер — вихідний.
         ScheduleException(2, THURSDAY, ExceptionType.DAY_OFF, reason="Вихідний"),
-        # У Оксани в п'ятницю CUSTOM_HOURS — трактується як ДОДАТКОВА перерва.
+        # У Оксани в п'ятницю CUSTOM_HOURS — перерва, що ЗАМІНЮЄ звичайну перерву дня.
         ScheduleException(
             1,
             FRIDAY,
@@ -154,16 +154,9 @@ def build_adversarial_seed() -> WorldState:
         service_id=1,
     )
 
-    # Ірина в понеділок: пізня зміна, MISSED теж блокує.
+    # Ірина в понеділок: пізня зміна.
     add(9, 3, datetime(2026, 3, 16, 12, 0), datetime(2026, 3, 16, 15, 0), service_id=2)
-    add(
-        10,
-        3,
-        datetime(2026, 3, 16, 16, 0),
-        datetime(2026, 3, 16, 17, 30),
-        status=AppointmentStatus.MISSED,
-        service_id=3,
-    )
+    add(10, 3, datetime(2026, 3, 16, 16, 0), datetime(2026, 3, 16, 17, 30), service_id=3)
 
     # --- Вівторок: щільно в усіх ---
     add(11, 1, datetime(2026, 3, 17, 9, 0), datetime(2026, 3, 17, 12, 0), service_id=2)
@@ -177,15 +170,7 @@ def build_adversarial_seed() -> WorldState:
     add(17, 1, datetime(2026, 3, 18, 9, 0), datetime(2026, 3, 18, 13, 0), service_id=2)
     add(18, 1, datetime(2026, 3, 18, 14, 0), datetime(2026, 3, 18, 18, 0), service_id=2)
     add(19, 2, datetime(2026, 3, 18, 10, 0), datetime(2026, 3, 18, 11, 0), service_id=1)
-    # COMPLETED теж блокує.
-    add(
-        20,
-        2,
-        datetime(2026, 3, 18, 13, 0),
-        datetime(2026, 3, 18, 14, 30),
-        status=AppointmentStatus.COMPLETED,
-        service_id=3,
-    )
+    add(20, 2, datetime(2026, 3, 18, 13, 0), datetime(2026, 3, 18, 14, 30), service_id=3)
 
     # --- Четвер: у Марини вихідний ---
     add(21, 1, datetime(2026, 3, 19, 10, 0), datetime(2026, 3, 19, 11, 0), service_id=1)
@@ -193,7 +178,7 @@ def build_adversarial_seed() -> WorldState:
     add(23, 3, datetime(2026, 3, 19, 12, 0), datetime(2026, 3, 19, 15, 0), service_id=2)
     add(24, 3, datetime(2026, 3, 19, 18, 0), datetime(2026, 3, 19, 19, 30), service_id=3)
 
-    # --- П'ятниця: в Оксани CUSTOM_HOURS 11:00–12:30 як перерва ---
+    # --- П'ятниця: в Оксани CUSTOM_HOURS 11:00–12:30 замість перерви 13–14 ---
     add(25, 1, datetime(2026, 3, 20, 9, 0), datetime(2026, 3, 20, 10, 30), service_id=3)
     add(26, 1, datetime(2026, 3, 20, 14, 0), datetime(2026, 3, 20, 17, 0), service_id=2)
     add(27, 2, datetime(2026, 3, 20, 10, 0), datetime(2026, 3, 20, 13, 0), service_id=2)
@@ -203,6 +188,14 @@ def build_adversarial_seed() -> WorldState:
     # Одне вікно, не багато: розклад
     # має лишатись щільним заради статистичної потужності.
     add(28, 3, datetime(2026, 3, 20, 12, 0), datetime(2026, 3, 20, 14, 0), service_id=3)
+
+    # --- Минулий тиждень (до frozen_now) ---
+    # Статуси «не прийшов» і «виконано» можливі лише для записів, що вже
+    # відбулися: на момент frozen_now (пн 16.03, 09:00) це лише минулий тиждень.
+    # Такі записи теж активні й блокують час, але на поточний тиждень не впливають.
+    add(29, 3, datetime(2026, 3, 13, 16, 0), datetime(2026, 3, 13, 17, 30), status=AppointmentStatus.MISSED, service_id=3)
+    add(30, 2, datetime(2026, 3, 11, 13, 0), datetime(2026, 3, 11, 14, 30), status=AppointmentStatus.COMPLETED, service_id=3)
+    add(31, 1, datetime(2026, 3, 13, 9, 0), datetime(2026, 3, 13, 10, 0), status=AppointmentStatus.COMPLETED, service_id=1)
 
     return WorldState(
         frozen_now=FROZEN_NOW,

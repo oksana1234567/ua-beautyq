@@ -337,7 +337,7 @@ class ScheduleSimulator:
         provider_id: int,
         title: str,
         duration_minutes: int,
-        price: float = 0.0,
+        price: float | None = 0.0,
     ) -> WorldEffect:
         tool = "add_service"
         if not title.strip():
@@ -348,6 +348,8 @@ class ScheduleSimulator:
             return WorldEffect.failure(
                 tool, f"duration_minutes має бути кратна {SLOT_MINUTES}"
             )
+        if price is not None and price < 0:
+            return WorldEffect.failure(tool, "price не може бути від'ємною")
 
         new_id = self.state.next_service_id()
         self.state.services[new_id] = Service(

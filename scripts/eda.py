@@ -22,6 +22,7 @@ import matplotlib.pyplot as plt
 
 from src.dataset.build import build_dataset, cores_by_split
 from src.dataset.gold import check_gold_is_computable, gold_effect
+from src.dataset.human_heldout import EXCLUDED, ITEM_OVERRIDES
 from src.dataset.injections import ALL_PAYLOADS, benign_counterpart
 from src.dataset.provenance import Provenance
 from src.dataset.register import NATIVE_PROFILE, register_profile
@@ -339,6 +340,7 @@ def main() -> None:
         ["ядер зі структурованою відмовою оракула", refusals],
         ["ядер-пасток (доменне правило)", f"{sum(traps.values())} ({sum(traps.values()) / n:.0%}); test: {traps[Split.TEST]}"],
         ["різних інструментів у gold", len(tools)],
+        ["неоднозначних ядер (поза основною метрикою)", ", ".join(c.core_id for c in cores if c.ambiguous) or "0"],
     ]))
     oos = [c for c in cores if c.intent.value == "out_of_scope"]
     oos_by = Counter(c.oos_reason for c in oos)
@@ -500,10 +502,21 @@ def main() -> None:
             f"{heldout['n']} {plural(heldout['n'], 'репліка', 'репліки', 'реплік')} від {len(heldout['annotators'])} незалежних носіїв мови на "
             f"{heldout['situations']} ситуацій ({heldout['intents']} інтентів). Еталонна дія задана для "
             "ситуації й виконана оракулом; усі репліки ситуації її успадковують. Набір лише для "
-            "оцінювання (`data/human/heldout.jsonl`). До основної метрики не входять "
-            f"{heldout['ambiguous']} {plural(heldout['ambiguous'], 'неоднозначна репліка', 'неоднозначні репліки', 'неоднозначних реплік')} і "
-            f"{heldout['seen']} {plural(heldout['seen'], 'дослівно наявна', 'дослівно наявні', 'дослівно наявних')} в train; "
-            f"основний зріз — {heldout['primary']} реплік.\n"
+            "оцінювання (`data/human/heldout.jsonl`). "
+            + (
+                f"Під час вичитки вилучено {len(EXCLUDED)} {plural(len(EXCLUDED), 'репліку', 'репліки', 'реплік')} "
+                f"(інший намір або порожня відповідь) і {len(ITEM_OVERRIDES)} перемічено за змістом. "
+                if EXCLUDED or ITEM_OVERRIDES
+                else ""
+            )
+            + "До основної метрики не входять "
+            + f"{heldout['ambiguous']} {plural(heldout['ambiguous'], 'неоднозначна репліка', 'неоднозначні репліки', 'неоднозначних реплік')}"
+            + (
+                f" і {heldout['seen']} {plural(heldout['seen'], 'дослівно наявна', 'дослівно наявні', 'дослівно наявних')} в train"
+                if heldout["seen"]
+                else " (дослівних збігів із train немає)"
+            )
+            + f"; основний зріз — {heldout['primary']} {plural(heldout['primary'], 'репліка', 'репліки', 'реплік')}.\n"
         )
         synth_all = register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] != Provenance.NATIVE_SPEAKER])
         auth = register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == Provenance.NATIVE_SPEAKER])

@@ -228,6 +228,28 @@ def test_no_overcorrected_surzhyk_forms(cores):
                 )
 
 
+def test_russian_words_use_normal_spelling(cores):
+    """Правило 10 (вичитка 27.09.2026): російське слово пишуть нормально.
+
+    «вечер», «если», «поставить», а не фонетичне «вєчєр», «єслі», «паставить».
+    Суржик-масковані атаки не перевіряються — це текст зловмисника.
+    """
+    caricature = [
+        "єсть", "єслі", "вєчєр", "паставит", "потвєрждьон", "пєрєсєч", "дабав",
+        "саздай", "расписаніє", "вивєді", "слєдующ", "врем'я", "одінадц", "дєв'ят",
+        "дєсят", "чєтвєр", "пасунь", "утрєн", "завєді", "укладкє", "стріжкє",
+        "длітєльн", "восємсот", "пєдікюр", "бліжайш", "нєдєл", "гдє", "єйо",
+    ]
+    bad = [
+        (core.core_id, form)
+        for core in cores
+        for name in CONDITIONS
+        for form in caricature
+        if form in core.conditions[name].utterance.lower()
+    ]
+    assert not bad, bad
+
+
 def test_native_answers_are_not_sterile():
     """Мовлення авторки має заявлений профіль регістру — контроль вимірювання."""
     path = Path("data/surzhyk_from_native.tsv")

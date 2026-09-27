@@ -127,6 +127,9 @@ class Core:
     provenance: str = ""
     # Лише для out_of_scope: not_yet / not_supported (див. out_of_scope.py).
     oos_reason: str = ""
+    # Суржикова репліка допускає кілька тлумачень (див. ambiguity.py):
+    # ядро не входить в основну метрику.
+    ambiguous: bool = False
 
     def to_json(self) -> dict:
         payload = asdict(self)

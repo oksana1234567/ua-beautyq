@@ -24,6 +24,7 @@ from .native_cores import build_native_cores
 from .pilot_cores import _specs
 from .rephrasings import REPHRASINGS
 from .out_of_scope import reason_for
+from .ambiguity import is_ambiguous
 from .provenance import provenance_of
 from .schema import Core, IngestedText
 from .splits import Split, assign_split
@@ -66,6 +67,7 @@ def build_dataset() -> list[Core]:
     )
     for core in cores:
         core.provenance = provenance_of(core.core_id).value
+        core.ambiguous = is_ambiguous(core.core_id)
         assign_payload(core)
         if core.intent.value == "out_of_scope":
             core.oos_reason = reason_for(core.template_id).value

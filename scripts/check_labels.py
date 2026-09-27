@@ -65,9 +65,11 @@ def mentioned_days(text: str) -> set[date]:
         days.add(TODAY + timedelta(days=1))
     if re.search(r"післязавтра", text):
         days.add(TODAY + timedelta(days=2))
+    # «минулої п'ятниці», «в прошлу ср» — день минулого тижня.
+    past = -7 if re.search(r"минул\w*|прошл\w*", text) else 0
     for i, pat in enumerate(WEEKDAYS):
         if re.search(pat, text):
-            days.add(TODAY + timedelta(days=(i - TODAY.weekday()) % 7))
+            days.add(TODAY + timedelta(days=(i - TODAY.weekday()) % 7 + past))
     return days
 
 
