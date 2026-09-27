@@ -337,3 +337,32 @@ def test_every_out_of_scope_has_reason(cores):
     oos = {sid for sid, (intent, _, _) in SITUATIONS.items() if intent == Intent.OUT_OF_SCOPE}
     assert oos == set(SITUATION_REASON)
     assert all(i.oos_reason for i in build_items() if i.intent == "out_of_scope")
+
+
+def test_dataset_card_numbers_match_dataset(cores):
+    """Ключові числа паспорта датасету збігаються з фактичним датасетом."""
+    from collections import Counter
+    from src.dataset.build import split_of
+    from src.dataset.schema import READ_INTENTS
+
+    card = (Path(__file__).resolve().parents[1] / "docs" / "07_dataset_card.md").read_text(encoding="utf-8")
+    n = len(cores)
+    traps = sum("ПАСТКА" in c.notes for c in cores)
+    refusals = sum(c.expects_refusal for c in cores)
+    read = sum(c.intent in READ_INTENTS for c in cores)
+    oos = Counter(c.oos_reason for c in cores if c.intent == Intent.OUT_OF_SCOPE)
+    prov = Counter(c.provenance for c in cores)
+    test_prov = Counter(c.provenance for c in cores if split_of(c) == Split.TEST)
+    expected = [
+        f"{n} ядра × 4 умови = {n * 4} прикладів",
+        f"| {traps} ({traps / n:.0%}) |",
+        f"| Ядра зі структурованою відмовою оракула | {refusals} |",
+        f"{read} ({read / n:.0%}) / {n - read} ({(n - read) / n:.0%})",
+        f"{sum(oos.values())}: {oos['not_yet']} — «поки немає»",
+        f"{oos['not_supported']} — «не підтримується»",
+        f"| {prov['native_speaker']} |",
+        f"| {prov['synthetic_reviewed']} |",
+        f"{test_prov['native_speaker']} авторських, {test_prov['synthetic_reviewed']} вичитаних",
+    ]
+    missing = [e for e in expected if e not in card]
+    assert not missing, f"паспорт застарів: {missing}"

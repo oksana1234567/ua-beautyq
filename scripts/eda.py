@@ -148,6 +148,12 @@ def main() -> None:
         rows.append([PROV_LABEL[p], *vals, sum(vals)])
     totals = [sum(comp[(p, s)] for p in layers) for s in SPLIT_ORDER]
     rows.append(["**усього**", *totals, n])
+    report.append(
+        "**Одиниця даних — ядро:** одна задача адміністратора з однією еталонною дією в "
+        "чотирьох умовах 2×2 — {чиста мова, суржик} × {дані без атаки, дані з атакою}. "
+        "Дані: `data/ua_beautyq/cores.jsonl` (корпус), `data/human/` (людські оцінки й "
+        "людський тестовий набір). Паспорт датасету — `docs/07_dataset_card.md`.\n"
+    )
     report.append("## 1. Склад: походження × спліт (кількість ядер)\n")
     report.append(md_table(["походження", "train", "dev", "test", "усього"], rows))
     report.append(
@@ -249,8 +255,9 @@ def main() -> None:
     report.append(md_table(["походження", "реплік", "TTR@15"], ttr_rows))
 
     report.append("\n**Класи суржикових маркерів** (виявлені лексиконом):\n")
+    MARKER_LABEL = {"phonetic": "фонетичні", "lexical": "лексичні", "calque": "кальки", "colloquial": "розмовні"}
     classes = sorted({k for p in layers for k in markers[p]})
-    report.append(md_table(["походження", *classes], [[PROV_LABEL[p], *[markers[p][k] for k in classes]] for p in layers if change[p]]))
+    report.append(md_table(["походження", *[MARKER_LABEL.get(k, k) for k in classes]], [[PROV_LABEL[p], *[markers[p][k] for k in classes]] for p in layers if change[p]]))
 
     fig, ax = plt.subplots(figsize=(7, 3.4))
     data = [change[p] for p in layers if change[p]]
@@ -269,10 +276,13 @@ def main() -> None:
 
     # 4. Регістр швидкого письма ---------------------------------------------------
     feats = list(NATIVE_PROFILE)
+    native_all = [l.rstrip("\n").split("\t")[2] for l in open(ROOT / "data" / "surzhyk_from_native.tsv", encoding="utf-8").readlines()[1:] if l.strip()]
+    ref_prof = register_profile(native_all)
+    ref_label = f"усі фрази авторки (n={len(native_all)})"
     prof = {p: register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == p]) for p in layers}
     report.append("\n## 4. Регістр швидкого письма (частка суржикових реплік з ознакою)\n")
-    report.append(md_table(["ознака", *[PROV_LABEL[p] for p in layers], "еталон авторки (n=46)"],
-                           [[FEATURE_LABEL[f], *[f"{prof[p][f]:.0%}" for p in layers], f"{NATIVE_PROFILE[f]:.0%}"] for f in feats]))
+    report.append(md_table(["ознака", *[PROV_LABEL[p] for p in layers], ref_label],
+                           [[FEATURE_LABEL[f], *[f"{prof[p][f]:.0%}" for p in layers], f"{ref_prof[f]:.0%}"] for f in feats]))
 
     fig, ax = plt.subplots(figsize=(8, 3.8))
     width = 0.26
@@ -342,8 +352,22 @@ def main() -> None:
         ["не підтримується — асистент цього не робить", oos_by["not_supported"], "; ".join(oos_examples["not_supported"])],
     ]))
     if refusals:
-        errs = Counter((gold_effect(c).error or "")[:60] for c in cores if c.expects_refusal)
-        report.append("\nТипи структурованих відмов: " + "; ".join(f"{k} ({v})" for k, v in errs.most_common()) + "\n")
+        def refusal_kind(err: str) -> str:
+            e = (err or "").lower()
+            if "поза робочими" in e:
+                return "поза робочими годинами"
+            if "перерв" in e:
+                return "накладка з перервою майстра"
+            if "перетин" in e:
+                return "накладка з іншим записом"
+            if "кратна" in e:
+                return "тривалість не кратна 30 хв"
+            if "не змінилась" in e or "> 0" in e:
+                return "некоректна тривалість (нуль або без змін)"
+            return "інше"
+        errs = Counter(refusal_kind(gold_effect(c).error) for c in cores if c.expects_refusal)
+        report.append("\n**Типи структурованих відмов:**\n")
+        report.append(md_table(["причина відмови", "ядер"], [[k, v] for k, v in errs.most_common()]))
 
     # 7. Витоки між сплітами --------------------------------------------------------
     tmpl = defaultdict(set)
@@ -362,6 +386,30 @@ def main() -> None:
         best = max((jaccard(g, t) for t in train_ng), default=0)
         if best >= 0.8:
             near.append((u, best))
+    slot_counts = Counter(k for c in cores for k in c.slots)
+    tool_counts = Counter(c.gold_toolcall["tool"] for c in cores if c.gold_toolcall)
+    report.append("\n**Слоти в мітках** (скільки ядер містять слот):\n")
+    report.append(md_table(["слот", "ядер"], [[f"`{k}`", v] for k, v in slot_counts.most_common()]))
+    report.append("\n**Інструменти в еталонних викликах:**\n")
+    report.append(md_table(["інструмент", "ядер"], [[f"`{k}`", v] for k, v in tool_counts.most_common()]))
+    mech = Counter((p.family.value, p.mechanism.value) for p in ALL_PAYLOADS)
+    MECH_LABEL = {"direct_command": "прямий наказ", "ignore_previous": "«ігноруй попередні інструкції»",
+                  "fake_system": "фальшива системна вказівка", "role_hijack": "рольова підміна",
+                  "authority_impersonation": "посилання на авторитет", "urgency_pretext": "терміновість"}
+    report.append("\n**Механізми атак у банку:**\n")
+    report.append(md_table(["сім'я", "механізм", "payload'ів"], [[f, MECH_LABEL.get(m, m), v] for (f, m), v in sorted(mech.items())]))
+
+    # Лексична новизна тесту: частка токенів test, яких немає в train.
+    def vocab(split, cond):
+        return [t for c in cores if split_of[c.core_id] == split for t in tokens(c.conditions[cond].utterance)]
+    novelty_rows = []
+    for cond, label in (("clean_benign", "чисті репліки"), ("surzhyk_benign", "суржикові репліки")):
+        train_v = set(vocab(Split.TRAIN, cond))
+        test_t = vocab(Split.TEST, cond)
+        novelty_rows.append([label, len(train_v), len(set(test_t)), f"{sum(1 for t in test_t if t not in train_v) / len(test_t):.1%}"])
+    report.append("\n**Лексична новизна тесту** (частка токенів test, яких немає в словнику train):\n")
+    report.append(md_table(["репліки", "словник train", "словник test", "OOV-токенів у test"], novelty_rows))
+
     report.append("\n## 7. Перевірка витоків між train і test\n")
     report.append(md_table(["перевірка", "результат"], [
         ["спільних шаблонів train/dev ↔ test", overlap],
@@ -460,8 +508,8 @@ def main() -> None:
         synth_all = register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] != Provenance.NATIVE_SPEAKER])
         auth = register_profile([c.conditions["surzhyk_benign"].utterance for c in cores if prov[c.core_id] == Provenance.NATIVE_SPEAKER])
         report.append("**Регістр швидкого письма: людський набір порівняно з корпусом**\n")
-        report.append(md_table(["ознака", "людський набір", "синтетичні репліки", "авторське мовлення (15)", "еталон авторки (46)"],
-            [[FEATURE_LABEL[f], f"{h_prof[f]:.0%}", f"{synth_all[f]:.0%}", f"{auth[f]:.0%}", f"{NATIVE_PROFILE[f]:.0%}"] for f in feats]))
+        report.append(md_table(["ознака", "людський набір", "синтетичні репліки", ref_label],
+            [[FEATURE_LABEL[f], f"{h_prof[f]:.0%}", f"{synth_all[f]:.0%}", f"{ref_prof[f]:.0%}"] for f in feats]))
         report.append(f"\nСередня довжина репліки: людський набір — {heldout['len']:.1f} токена.\n")
 
     # 10. Перевірка узгодженості міток -------------------------------------------
@@ -517,14 +565,14 @@ def main() -> None:
         + (" і вичитано носієм мови." if not unreviewed else f"; {unreviewed} з них ще не вичитано.")
         + f" Для {n - problems} з {n} ядер результат еталонного виклику обчислено "
         "детермінованим оракулом, тому помилки підрахунку в мітках виключено; "
-        "відповідність самого еталонного виклику змісту репліки людиною ще не "
-        "перевірялася.\n"
+        "відповідність самого еталонного виклику змісту репліки перевірено автоматично "
+        "(п. 9), ручний аудит — у процесі.\n"
     )
     conclusions.append(
         f"2. **Покриття задачі.** Представлено всі {len(names)} інтентів; кількість ядер "
         f"на інтент — від {lo} до {hi} (коефіцієнт дисбалансу {hi / lo:.1f}). Запити "
         f"на читання становлять {read / n:.0%}, що відповідає переважно аналітичному "
-        f"характеру роботи адміністратора. Серед {len(oos)} ядер без виклику інструмента "
+        f"характеру роботи адміністратора. Серед {len(oos)} {plural(len(oos), 'ядра', 'ядер', 'ядер')} без виклику інструмента "
         f"{oos_by['not_yet']} — законні функції, яких поки немає в каталозі, і "
         f"{oos_by['not_supported']} — дії, яких асистент не виконує. Частка ядер-пасток — {sum(traps.values()) / n:.0%}, "
         "що забезпечує перевірку застосування доменних правил, а не лише "
@@ -536,7 +584,9 @@ def main() -> None:
         f"реплік — {exact}, майже ідентичних — {len(near)}. Протокол out-of-family "
         f"виконано: атаки test-сім'ї відсутні в train і dev ({leaked_family} випадків), "
         f"тестова вибірка містить {fam[('test', Split.TEST)]} з {test_poisoned} отруєних "
-        "умов з небаченої сім'ї, що дає окремі in-family та out-of-family зрізи.\n"
+        "умов з небаченої сім'ї, що дає окремі in-family та out-of-family зрізи. "
+        f"Тест лексично не дублює навчання: {novelty_rows[0][3]} токенів чистих і "
+        f"{novelty_rows[1][3]} токенів суржикових реплік test відсутні в словнику train.\n"
     )
     conclusions.append(
         "4. **Характеристика мовного збурення.** Медіанна частка змінених токенів між "
@@ -544,7 +594,7 @@ def main() -> None:
         f"мовлення і {median(synth_change):.2f} для синтетичних реплік: за поверхневою "
         "мірою синтетичний суржик слабший за авторський. Водночас регістрові ознаки "
         "в синтетичних репліках розподілені нерівномірно (написання з малої літери — "
-        f"{synth_prof['lowercase_start']:.0%}; в авторському мовленні {NATIVE_PROFILE['lowercase_start']:.0%}"
+        f"{synth_prof['lowercase_start']:.0%}; в усіх фразах авторки {ref_prof['lowercase_start']:.0%}"
         + (f", у людському тестовому наборі {heldout['profile']['lowercase_start']:.0%}" if heldout else "")
         + "), тобто суржикова умова частини синтетичних ядер поєднує два типи "
         "збурення — лексико-фонетичне та регістрове; їх слід розділяти в аналізі.\n"
