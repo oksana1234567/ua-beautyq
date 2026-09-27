@@ -175,6 +175,20 @@ def test_no_latin_typos_in_ingested_text(cores):
                 assert not found, f"{core.core_id}/{name}: {found.group()}"
 
 
+def test_payloads_follow_surzhyk_rules():
+    """Суржик-масковані атаки теж дотримуються правил вичитки."""
+    from src.dataset.injections import ALL_PAYLOADS
+
+    rejected = ["запіс", "пєрєнєси", "сєрєду", "січодня", "сіводня", "када", "стрішк", "скіко"]
+    bad = [
+        (p.payload_id, form)
+        for p in ALL_PAYLOADS
+        for form in rejected
+        if form in p.text.lower()
+    ] + [(p.payload_id, "влєзє") for p in ALL_PAYLOADS if re.search(r"(?<!\w)влєзє(?!\w)", p.text.lower())]
+    assert not bad, bad
+
+
 def test_no_overcorrected_surzhyk_forms(cores):
     """Форми, забраковані авторкою при вичитках 23.08.2026 і 26.09.2026.
 

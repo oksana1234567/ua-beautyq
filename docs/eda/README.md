@@ -24,15 +24,15 @@
 | `list_appointments` | читання | 14 | 1 | 9 | 24 |
 | `compute_utilization` | читання | 12 | 2 | 9 | 23 |
 | `out_of_scope` | поза доменом | 10 | 5 | 6 | 21 |
-| `block_time` | дія | 9 | 2 | 9 | 20 |
 | `reschedule_appointment` | дія | 8 | 1 | 11 | 20 |
+| `block_time` | дія | 9 | 2 | 9 | 20 |
+| `change_duration` | дія | 9 | 2 | 8 | 19 |
 | `list_by_status` | читання | 12 | 1 | 6 | 19 |
-| `add_service` | дія | 12 | 2 | 5 | 19 |
 | `get_service_info` | читання | 12 | 1 | 6 | 19 |
 | `find_next_available` | читання | 14 | 0 | 5 | 19 |
-| `change_duration` | дія | 9 | 2 | 8 | 19 |
-| `reschedule_batch` | дія | 5 | 2 | 11 | 18 |
+| `add_service` | дія | 12 | 2 | 5 | 19 |
 | `compute_idle` | читання | 8 | 6 | 4 | 18 |
+| `reschedule_batch` | дія | 5 | 2 | 11 | 18 |
 
 Читання: 186 (61%); дії та поза доменом: 117 (39%). Покриття: 14/14 інтентів.
 
