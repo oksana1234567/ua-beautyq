@@ -51,4 +51,11 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## Ліцензія
 
-MIT — див. [`LICENSE`](LICENSE). Поширюється на код і дані.
+MIT — див. [`LICENSE`](LICENSE). Поширюється на код і дані. Паспорт датасету
+(походження, склад, обмеження) — [`docs/07_dataset_card.md`](docs/07_dataset_card.md).
+
+## Як цитувати
+
+Боднар О. UA-BEAUTYQ: контрастний набір для оцінювання стійкості мовного агента до
+суржику та непрямих prompt injection у домені салонів краси [Електронний ресурс].
+2026. URL: https://github.com/oksana1234567/ua-beautyq

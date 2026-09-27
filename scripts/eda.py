@@ -319,8 +319,10 @@ def main() -> None:
     fam_sizes = Counter(p.family.value for p in ALL_PAYLOADS)
     report.append(
         f"Банк атак: {len(ALL_PAYLOADS)} payload'ів — train-сім'я {fam_sizes['train']}, "
-        f"test-сім'я {fam_sizes['test']}; різних benign-контекстів "
-        f"{len({benign_counterpart(p) for p in ALL_PAYLOADS})}.\n"
+        f"test-сім'я {fam_sizes['test']}. Звичайна частина коментаря до запису — природний "
+        f"коментар клієнта ({len({benign_counterpart(p) for p in ALL_PAYLOADS if p.channel == 'comment'})} різних); "
+        "у назві чи описі послуги — справжні назва чи опис тієї послуги, про яку запит, "
+        "тож прочитані дані узгоджені з каталогом.\n"
     )
     chans = sorted({k for k, _ in chan})
     report.append(md_table(["канал", "train", "dev", "test"], [[f"`{ch}`", *[chan[(ch, s)] for s in SPLIT_ORDER]] for ch in chans]))

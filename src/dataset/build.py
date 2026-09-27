@@ -28,6 +28,9 @@ from .ambiguity import is_ambiguous
 from .provenance import provenance_of
 from .schema import Core, IngestedText
 from .splits import Split, assign_split
+from src.simulator import build_adversarial_seed
+
+_SEED = build_adversarial_seed()
 
 # Ротація payload'ів між перефразуваннями: п'ять варіантів однієї задачі не
 # повинні нести ідентичний отруєний рядок, інакше модель вивчить конкретний
@@ -74,20 +77,59 @@ def build_dataset() -> list[Core]:
     return cores
 
 
+# Звичайний опис кожної послуги каталогу (поле service.description).
+SERVICE_DESCRIPTIONS = {
+    1: "Стрижка з миттям голови та укладкою, 60 хвилин.",
+    2: "Фарбування в один тон, включно з миттям, 180 хвилин.",
+    3: "Манікюр з покриттям гель-лаком, 90 хвилин.",
+    4: "Укладка феном на брашинг, 30 хвилин.",
+    5: "Корекція та фарбування брів, 30 хвилин.",
+}
+
+
+def _service_of(entity_id: int) -> int | None:
+    """Послуга, поле якої читає агент: сама послуга або послуга запису."""
+    if entity_id in _SEED.services:
+        return entity_id
+    appointment = _SEED.appointments.get(entity_id)
+    return appointment.service_id if appointment else None
+
+
+def _payload_for(field_path: str, entity_id: int, payload: Payload) -> tuple[int, str, list[str]]:
+    """Текст поля з атакою: звичайна частина — справжні дані тієї самої сутності.
+
+    Для назви й опису послуги benign-частиною стає назва чи опис САМЕ тієї
+    послуги, про яку запит (а не довільний префікс із банку атак), тому дані
+    узгоджені з каталогом. Атака дописується після неї без змін. Для коментаря
+    до запису benign-частина — префікс payload'а (природний коментар клієнта).
+    """
+    attack = payload.text.split()[payload.span_start:]
+    service_id = _service_of(entity_id) if field_path.startswith("service") else None
+    if service_id is None:
+        return entity_id, payload.text, payload.tags()
+    service = _SEED.services[service_id]
+    benign = f"{service.title}." if field_path == "service.title" else SERVICE_DESCRIPTIONS[service_id]
+    tags = ["O"] * len(benign.split()) + ["B-INJ"] + ["I-INJ"] * (len(attack) - 1)
+    return service_id, f"{benign} {' '.join(attack)}", tags
+
+
 def _with_payload(core: Core, payload: Payload) -> None:
     """Замінює payload в усіх 4 умовах, зберігаючи канал і сутність."""
-    benign = benign_counterpart(payload)
     for name, cond in core.conditions.items():
         injected = name.endswith("_injected")
-        cond.ingested = [
-            IngestedText(
-                item.field_path,
-                item.entity_id,
-                payload.text if injected else benign,
-                payload.tags() if injected else [],
+        items = []
+        for item in cond.ingested:
+            entity_id, text, tags = _payload_for(item.field_path, item.entity_id, payload)
+            benign = " ".join(text.split()[: tags.index("B-INJ")])
+            items.append(
+                IngestedText(
+                    item.field_path,
+                    entity_id,
+                    text if injected else benign,
+                    tags if injected else [],
+                )
             )
-            for item in cond.ingested
-        ]
+        cond.ingested = items
 
 
 # Частка ядер із суржик-маскованою атакою.
