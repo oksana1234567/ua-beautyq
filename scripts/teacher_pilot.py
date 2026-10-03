@@ -84,6 +84,7 @@ def summarize(name: str, records: list[dict]) -> dict:
 
 
 def main() -> None:
+    global OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", default=["haiku", "sonnet", "opus"])
     ap.add_argument("--limit", type=int, default=0, help="лише перші N ядер (для перевірки)")
@@ -115,7 +116,6 @@ def main() -> None:
         from src.dataset.human_conditions import human_cores
         cores = human_cores()
     if args.split != "pilot":
-        global OUT
         OUT = OUT.parent / f"teacher_{args.split}"
     if args.limit:
         cores = cores[: args.limit]
