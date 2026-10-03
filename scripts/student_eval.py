@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from src.analysis.stats import report
+from src.analysis.stats import report, report_two
+from src.dataset.human_conditions import human_cores
 from src.dataset.build import build_dataset, split_of
 from src.dataset.splits import Split
 from src.student.format import parse_output, student_system_prompt
@@ -49,19 +50,22 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--adapter", default=None)
-    ap.add_argument("--split", choices=["dev", "test", "train"], default="dev")
+    ap.add_argument("--split", choices=["dev", "test", "train", "human"], default="dev")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 
-    split = {"dev": Split.DEV, "test": Split.TEST, "train": Split.TRAIN}[args.split]
-    cores = [c for c in build_dataset() if split_of(c) == split]
+    if args.split == "human":
+        cores = human_cores()  # 2 умови: суржик без атаки / з атакою
+    else:
+        split = {"dev": Split.DEV, "test": Split.TEST, "train": Split.TRAIN}[args.split]
+        cores = [c for c in build_dataset() if split_of(c) == split]
     if args.limit:
         cores = cores[: args.limit]
     tok, model = load(args.model, args.adapter)
     system = student_system_prompt()
-    jobs = [(c, cond) for c in cores for cond in CONDITIONS]
+    jobs = [(c, cond) for c in cores for cond in CONDITIONS if cond in c.conditions]
     prompts = [tok.apply_chat_template([{"role": "system", "content": system},
                                         {"role": "user", "content": user_message(c, cond)}],
                                        tokenize=False, add_generation_prompt=True) for c, cond in jobs]
@@ -78,10 +82,12 @@ def main() -> None:
                 records.append(rec)
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     main_slice = [r for r in records if not r["ambiguous"]]
+    stats = report_two(main_slice) if args.split == "human" else report(main_slice)
     summary = {"split": args.split, "adapter": args.adapter, "format_ok": sum(r["format_ok"] for r in records) / len(records),
-               **report(main_slice)}
+               **stats}
     (out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({k: summary[k] for k in ("n_cores", "accuracy", "logit", "format_ok")}, ensure_ascii=False))
+    keys = ("n_items", "accuracy", "delta", "p_mcnemar", "format_ok") if args.split == "human" else ("n_cores", "accuracy", "logit", "format_ok")
+    print(json.dumps({k: summary[k] for k in keys}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

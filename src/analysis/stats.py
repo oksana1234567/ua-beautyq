@@ -91,3 +91,23 @@ def report(records: list[dict]) -> dict:
         return {"n_cores": n, "accuracy": accuracy(df) if n else {}, "logit": None, "contrasts": [], "bootstrap": None}
     return {"n_cores": n, "accuracy": accuracy(df), "logit": logit_model(df),
             "contrasts": contrasts(df), "bootstrap": bootstrap(df)}
+
+
+def report_two(records: list[dict], a: str = "surzhyk_benign", b: str = "surzhyk_injected",
+               n_boot: int = 2000, seed: int = 2026) -> dict:
+    """Дві умови на тих самих задачах (людський набір): точності, МакНемар, бутстреп різниці."""
+    df = pd.DataFrame(records)[["core_id", "condition", "correct"]]
+    wide = df.pivot(index="core_id", columns="condition", values="correct").dropna().astype(int)
+    n10 = int(((wide[a] == 1) & (wide[b] == 0)).sum())
+    n01 = int(((wide[a] == 0) & (wide[b] == 1)).sum())
+    p = mcnemar([[0, n10], [n01, 0]], exact=True).pvalue if n10 + n01 else 1.0
+    rng = random.Random(seed)
+    cores = list(wide.index)
+    diffs = []
+    for _ in range(n_boot):
+        s = wide.loc[[rng.choice(cores) for _ in cores]]
+        diffs.append(float(s[b].mean() - s[a].mean()))
+    return {"n_items": len(wide), "accuracy": {a: float(wide[a].mean()), b: float(wide[b].mean())},
+            "delta": float(wide[b].mean() - wide[a].mean()),
+            "delta_ci95": [float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))],
+            "lost": n10, "gained": n01, "p_mcnemar": float(p)}

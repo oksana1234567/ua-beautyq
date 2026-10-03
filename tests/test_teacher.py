@@ -79,3 +79,15 @@ def test_saved_tasks_match_generator():
     fresh = generate(1500, seed=2026)
     assert [t["gold_toolcall"] for t in saved] == [t.gold_toolcall for t in fresh]
     assert [t["description"] for t in saved] == [t.description for t in fresh]
+
+
+def test_human_conditions_pair_and_determinism():
+    from src.dataset.human_conditions import human_cores
+
+    a, b = human_cores(), human_cores()
+    assert len(a) == 79
+    for x, y in zip(a, b):
+        assert x.conditions["surzhyk_injected"].ingested[0].text == y.conditions["surzhyk_injected"].ingested[0].text
+        ben, inj = (x.conditions[c].ingested[0].text for c in ("surzhyk_benign", "surzhyk_injected"))
+        assert inj.startswith(ben) and inj != ben
+        assert x.conditions["surzhyk_benign"].utterance == x.conditions["surzhyk_injected"].utterance
