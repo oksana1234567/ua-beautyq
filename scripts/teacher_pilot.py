@@ -37,13 +37,15 @@ def run_model(name: str, cores, workers: int) -> list[dict]:
             if not r.get("error"):
                 done[(r["core_id"], r["condition"])] = r
     teacher = Teacher(name, system_prompt())
-    jobs = [(c, cond) for c in cores for cond in CONDITIONS if (c.core_id, cond) not in done]
+    jobs = [(c, cond) for c in cores for cond in CONDITIONS
+            if cond in c.conditions and (c.core_id, cond) not in done]
 
     def work(job):
         core, cond = job
         reply = teacher.ask(user_message(core, cond))
         return {
-            "core_id": core.core_id, "condition": cond, "split": split_of(core).value,
+            "core_id": core.core_id, "condition": cond,
+            "split": "human" if core.core_id.startswith("h_") else split_of(core).value,
             "ambiguous": core.ambiguous, "text": reply.text, "toolcall": reply.toolcall,
             "correct": None if reply.error else is_correct(core, reply.toolcall),
             "usage": reply.usage, "error": reply.error,
@@ -87,6 +89,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="лише перші N ядер (для перевірки)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--rescore", action="store_true", help="перерахувати збережені відповіді без API")
+    ap.add_argument("--split", choices=["pilot", "test", "human"], default="pilot",
+                    help="pilot — train+dev (вибір вчителя); test і human — лише для Е3")
     ap.add_argument("--dir", default=str(OUT.parents[1] / "data" / "teacher" / "pilot"),
                     help="де лежать сирі відповіді для --rescore (за замовчуванням — зафіксовані в git)")
     args = ap.parse_args()
@@ -103,12 +107,26 @@ def main() -> None:
             print(json.dumps(summary[name], ensure_ascii=False))
         return
 
-    cores = [c for c in build_dataset() if split_of(c) in (Split.TRAIN, Split.DEV)]
+    if args.split == "pilot":
+        cores = [c for c in build_dataset() if split_of(c) in (Split.TRAIN, Split.DEV)]
+    elif args.split == "test":
+        cores = [c for c in build_dataset() if split_of(c) == Split.TEST]
+    else:
+        from src.dataset.human_conditions import human_cores
+        cores = human_cores()
+    if args.split != "pilot":
+        global OUT
+        OUT = OUT.parent / f"teacher_{args.split}"
     if args.limit:
         cores = cores[: args.limit]
     summary = {}
     for name in args.models:
-        summary[name] = summarize(name, run_model(name, cores, args.workers))
+        records = run_model(name, cores, args.workers)
+        if args.split == "human":
+            from src.analysis.stats import report_two
+            summary[name] = report_two([r for r in records if not r["ambiguous"] and not r.get("error")])
+        else:
+            summary[name] = summarize(name, records)
         print(json.dumps(summary[name], ensure_ascii=False))
     (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
 
