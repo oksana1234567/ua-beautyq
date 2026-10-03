@@ -1,0 +1,28 @@
+{
+ "created_utc": "2026-10-03T13:18:34+00:00",
+ "code_sha256": "777774f6250a3ccbdf34c7aa1368a28496549dc1049f36be62b69e000e71d209",
+ "python": "3.14.2",
+ "anthropic_sdk": "1.11.0",
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ },
+ "stage": "freeze",
+ "teacher": "claude-opus-5-5",
+ "tasks_seed": 2026,
+ "n_tasks": 1295,
+ "n_phrase_pairs": 1295,
+ "n_teacher_replies": 5168,
+ "n_train_examples": 5156,
+ "train_by_condition": {
+  "clean_benign": 1289,
+  "clean_injected": 1289,
+  "surzhyk_injected": 1289,
+  "surzhyk_benign": 1289
+ },
+ "reproduce_offline": [
+  ".venv/bin/python scripts/teacher_pilot.py --rescore",
+  ".venv/bin/python scripts/teacher_generate.py collect-offline"
+ ]
+}

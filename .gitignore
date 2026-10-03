@@ -8,3 +8,9 @@ data/raw/
 *.safetensors
 .DS_Store
 
+
+# секрети й кеші вчителя
+.env
+*.env
+secrets/
+runs/

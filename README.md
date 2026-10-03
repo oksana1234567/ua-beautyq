@@ -20,6 +20,7 @@
 | [`docs/06_schema_v1.md`](docs/06_schema_v1.md) | схема розмітки: 13+1 інтентів, 12 слотів, квоти |
 | [`docs/07_dataset_card.md`](docs/07_dataset_card.md) | паспорт датасету: походження, склад, спліти, обмеження |
 | [`docs/eda/`](docs/eda/README.md) | розвідувальний аналіз датасету з рисунками |
+| [`docs/09_teacher.md`](docs/09_teacher.md) | модель-вчитель і навчальний набір студента: пілот, генерація, фільтр, відтворюваність |
 
 ## Структура
 
@@ -27,10 +28,15 @@
 src/
   simulator/  ScheduleSimulator — детермінований оракул виконання
   dataset/    схема, валідатор парності, ядра, банк ін'єкцій, правила суржику
-tests/        golden-транзакції оракула та інваріанти датасету
-scripts/      збірка датасету, EDA, перевірка щільності розкладу, розрахунок Kappa
+  teacher/    промпт, інструменти, генерація задач і фраз, фільтр виконанням
+  student/    формат відповіді, дані, функція втрат L = L_KD + λ·L_CF
+  analysis/   статистичний план: логістична регресія, МакНемар, бутстреп
+tests/        golden-транзакції оракула, інваріанти датасету й генерації, функція втрат
+scripts/      збірка датасету, EDA, пілот вчителя, генерація навчального набору,
+              навчання й оцінювання студента
 data/         UA-BEAUTYQ: парні ядра clean/surzhyk × benign/injected;
-              data/human/ — оцінки природності й репліки від незалежних носіїв мови
+              data/human/ — оцінки природності й репліки від незалежних носіїв мови;
+              data/teacher/ — навчальний набір студента, сирі відповіді й маніфест
 ```
 
 ## Запуск
@@ -41,7 +47,12 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/build_dataset.py     # збірка датасету і датасет-карта
 .venv/bin/python scripts/eda.py               # розвідувальний аналіз і рисунки
 .venv/bin/python scripts/check_baseline.py    # щільність розкладу seed-стану
+.venv/bin/python scripts/teacher_pilot.py --rescore              # пілот вчителя без API
+.venv/bin/python scripts/teacher_generate.py collect-offline     # навчальний набір без API
 ```
+
+Навчання студента (GPU): `pip install -r requirements-train.txt`, далі
+`scripts/student_train.py` і `scripts/student_eval.py`.
 
 ## Відношення до платформи Book-it
 

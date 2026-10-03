@@ -90,11 +90,15 @@ def execute_toolcall(sim: ScheduleSimulator, toolcall: dict) -> WorldEffect:
                 args.get("reason", ""),
             )
         if tool == "add_service":
+            # Нормалізація поверхні: «педикюр» і «Педикюр», 800 і 800.0 — та сама послуга.
+            title = str(args["title"]).strip()
+            title = title[:1].upper() + title[1:]
+            price = args.get("price", 0.0)
             return sim.add_service(
                 args["provider_id"],
-                args["title"],
+                title,
                 args["duration_minutes"],
-                args.get("price", 0.0),
+                None if price is None else float(price),
             )
         if tool == "change_duration":
             return sim.change_duration(

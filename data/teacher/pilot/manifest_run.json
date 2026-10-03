@@ -1,0 +1,19 @@
+{
+ "created_utc": "2026-10-03T13:00:46+00:00",
+ "code_commit": "f92254d0fb4ec21af64cd41477e189ffd35dc981",
+ "python": "3.14.2",
+ "anthropic_sdk": "1.11.0",
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ },
+ "stage": "pilot",
+ "models": {
+  "haiku": "claude-haiku-4-5-20251001",
+  "sonnet": "claude-sonnet-5",
+  "opus": "claude-opus-5-5"
+ },
+ "data": "train+dev, 4 умови, 183 ядра (181 без неоднозначних)",
+ "run_date": "2026-10-03"
+}

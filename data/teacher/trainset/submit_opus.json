@@ -1,0 +1,10 @@
+{
+ "batch_id": "msgbatch_01WBQyxW1BybFhTxX1GaqQqE",
+ "model": "claude-opus-5-5",
+ "n_requests": 5168,
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ }
+}

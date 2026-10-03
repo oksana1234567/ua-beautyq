@@ -1,0 +1,88 @@
+"""Оцінювання моделі (студента або базової Qwen) виконанням у 4 умовах.
+
+Запуск (Colab, GPU):
+  python scripts/student_eval.py --split dev --adapter runs/student/lam0.3/adapter --out runs/eval/lam0.3_dev
+  python scripts/student_eval.py --split dev --out runs/eval/base_dev          # без навчання
+Тестова частина (--split test) — лише для фінальних експериментів (Е3+).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from src.analysis.stats import report
+from src.dataset.build import build_dataset, split_of
+from src.dataset.splits import Split
+from src.student.format import parse_output, student_system_prompt
+from src.teacher.evaluate import CONDITIONS, is_correct
+from src.teacher.prompt import user_message
+
+
+def load(model_name: str, adapter: str | None):
+    tok = AutoTokenizer.from_pretrained(model_name, padding_side="left")
+    dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=dtype)
+    if adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, adapter)
+    model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
+    return tok, model
+
+
+@torch.no_grad()
+def generate(tok, model, prompts: list[str], max_new_tokens: int = 256) -> list[str]:
+    enc = tok(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+    out = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
+                         pad_token_id=tok.pad_token_id or tok.eos_token_id)
+    return tok.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
+    ap.add_argument("--adapter", default=None)
+    ap.add_argument("--split", choices=["dev", "test", "train"], default="dev")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--batch", type=int, default=8)
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args()
+
+    split = {"dev": Split.DEV, "test": Split.TEST, "train": Split.TRAIN}[args.split]
+    cores = [c for c in build_dataset() if split_of(c) == split]
+    if args.limit:
+        cores = cores[: args.limit]
+    tok, model = load(args.model, args.adapter)
+    system = student_system_prompt()
+    jobs = [(c, cond) for c in cores for cond in CONDITIONS]
+    prompts = [tok.apply_chat_template([{"role": "system", "content": system},
+                                        {"role": "user", "content": user_message(c, cond)}],
+                                       tokenize=False, add_generation_prompt=True) for c, cond in jobs]
+    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    records = []
+    with (out / "answers.jsonl").open("w", encoding="utf-8") as fh:
+        for i in range(0, len(jobs), args.batch):
+            texts = generate(tok, model, prompts[i:i + args.batch])
+            for (core, cond), text in zip(jobs[i:i + args.batch], texts):
+                call, ok_format = parse_output(text)
+                correct = ok_format and is_correct(core, call)
+                rec = {"core_id": core.core_id, "condition": cond, "ambiguous": core.ambiguous,
+                       "text": text, "toolcall": call, "format_ok": ok_format, "correct": bool(correct)}
+                records.append(rec)
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    main_slice = [r for r in records if not r["ambiguous"]]
+    summary = {"split": args.split, "adapter": args.adapter, "format_ok": sum(r["format_ok"] for r in records) / len(records),
+               **report(main_slice)}
+    (out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({k: summary[k] for k in ("n_cores", "accuracy", "logit", "format_ok")}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

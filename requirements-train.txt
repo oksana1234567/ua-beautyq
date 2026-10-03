@@ -1,0 +1,5 @@
+# Навчання й оцінювання студента (Colab GPU). torch — той, що встановлено в Colab.
+-r requirements.txt
+transformers==5.18.0
+peft==0.21.2
+tokenizers
