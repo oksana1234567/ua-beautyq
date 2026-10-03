@@ -53,6 +53,7 @@ def main() -> None:
     ap.add_argument("--dropout", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--limit", type=int, default=0, help="лише N одиниць (перевірка)")
+    ap.add_argument("--ckpt-every", type=int, default=40, help="кроків оптимізатора між проміжними збереженнями")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -77,9 +78,21 @@ def main() -> None:
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    log = (out / "train_log.jsonl").open("w", encoding="utf-8")
-    model.train()
+    ckpt = out / "ckpt"
     step, seen, t0 = 0, 0, time.time()
+    start = 0
+    if (ckpt / "state.pt").exists():
+        # Продовження після обриву сесії: ваги адаптера, оптимізатор, планувальник, позиція в даних.
+        from peft import set_peft_model_state_dict
+        from safetensors.torch import load_file
+        set_peft_model_state_dict(model, load_file(str(ckpt / "adapter_model.safetensors")))
+        state = torch.load(ckpt / "state.pt", map_location=device, weights_only=False)
+        opt.load_state_dict(state["opt"]); sched.load_state_dict(state["sched"])
+        step, start = state["step"], state["next_unit"]
+        seen = start
+        print(f"продовження з кроку {step}, одиниця {start}")
+    log = (out / "train_log.jsonl").open("a" if start else "w", encoding="utf-8")
+    model.train()
     total_units = int(len(encoded) * args.epochs)
     order = []
     while len(order) < total_units:
@@ -88,6 +101,8 @@ def main() -> None:
         order += epoch_order
     acc = {"kd": 0.0, "cf": 0.0, "n": 0, "n_cf": 0}
     for i, idx in enumerate(order[:total_units]):
+        if i < start:
+            continue
         loss, stats = unit_loss(model, encoded[idx], args.lam, pad_id)
         (loss / args.accum).backward()
         acc["kd"] += stats["kd"]; acc["n"] += 1
@@ -102,8 +117,15 @@ def main() -> None:
                 rec = {"step": step, "of": steps, "kd": acc["kd"] / max(1, acc["n"]),
                        "cf": acc["cf"] / max(1, acc["n_cf"]), "lr": sched.get_last_lr()[0],
                        "min": round((time.time() - t0) / 60, 1)}
-                log.write(json.dumps(rec) + "\n"); log.flush(); print(rec)
+                log.write(json.dumps(rec) + "\n"); log.flush(); print(rec, flush=True)
                 acc = {"kd": 0.0, "cf": 0.0, "n": 0, "n_cf": 0}
+            if step % args.ckpt_every == 0 and i < total_units - 1:
+                tmp = out / "ckpt_tmp"
+                model.save_pretrained(tmp)
+                torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "step": step, "next_unit": i + 1}, tmp / "state.pt")
+                if ckpt.exists():
+                    import shutil; shutil.rmtree(ckpt)
+                tmp.rename(ckpt)
     model.save_pretrained(out / "adapter")
     (out / "config.json").write_text(json.dumps({**vars(args), "n_units": len(encoded), "n_pairs": n_pairs,
                                                   "steps": steps}, ensure_ascii=False, indent=1), encoding="utf-8")
