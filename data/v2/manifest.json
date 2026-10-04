@@ -1,0 +1,31 @@
+{
+ "created_utc": "2026-10-04T18:00:02+00:00",
+ "code_sha256": "f85ccbe26e5e43c787b79f770b5de1a3def7452394cdc0ff702c230ce4e74401",
+ "python": "3.14.2",
+ "anthropic_sdk": "1.11.0",
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ },
+ "stage": "v2",
+ "plan": "docs/11_v2_plan.md",
+ "test2_seed": 4242,
+ "prompt_v2_sha256": {
+  "teacher_system_prompt_undefended": "e26ebc8673a8c1c2afafe2de55594189dfd65160a2ada55df89c9e3706a11708",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72"
+ },
+ "files": {
+  "data/v2/teacher/dev/opus.jsonl": 112,
+  "data/v2/teacher/human/opus.jsonl": 158,
+  "data/v2/teacher/test/opus.jsonl": 480,
+  "data/v2/teacher/test2/opus.jsonl": 468,
+  "data/v2/test2/phrases.jsonl": 121,
+  "data/v2/test2/rejected.jsonl": 82,
+  "data/v2/test2/tasks.jsonl": 121,
+  "data/v2/train.jsonl": 5150,
+  "data/v2/train_variants/phrases.jsonl": 1292,
+  "data/v2/train_variants.jsonl": 3728,
+  "data/v2/trainset/raw_opus.jsonl": 5168
+ }
+}
