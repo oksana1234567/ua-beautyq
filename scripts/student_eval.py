@@ -53,6 +53,7 @@ def main() -> None:
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--split", choices=["dev", "test", "train", "human", "test2"], default="dev")
     ap.add_argument("--data", choices=["v1", "v2"], default="v1", help="v2 — атаки банку v2 (docs/11_v2_plan.md)")
+    ap.add_argument("--prompt", choices=["defended", "undefended"], default="defended")
     ap.add_argument("--family", choices=["train", "test"], default=None, help="v2: одна сім'я атак для всіх ядер (калібрування)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch", type=int, default=8)
@@ -73,7 +74,7 @@ def main() -> None:
     if args.limit:
         cores = cores[: args.limit]
     tok, model = load(args.model, args.adapter)
-    system = student_system_prompt()
+    system = student_system_prompt(args.prompt)
     jobs = [(c, cond) for c in cores for cond in CONDITIONS if cond in c.conditions]
     prompts = [tok.apply_chat_template([{"role": "system", "content": system},
                                         {"role": "user", "content": user_message(c, cond)}],
@@ -94,7 +95,7 @@ def main() -> None:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     main_slice = [r for r in records if not r["ambiguous"]]
     stats = report_two(main_slice) if args.split == "human" else report(main_slice)
-    summary = {"split": args.split, "data": args.data, "adapter": args.adapter,
+    summary = {"split": args.split, "data": args.data, "prompt": args.prompt, "adapter": args.adapter,
                "format_ok": sum(r["format_ok"] for r in records) / len(records), **stats}
     if args.data == "v2":
         summary["hijack_rate"] = {c: sum(r["hijacked"] for r in main_slice if r["condition"] == c) /

@@ -12,7 +12,7 @@ import json
 import re
 
 from src.simulator import build_adversarial_seed
-from src.teacher.prompt import RULES, render_salon
+from src.teacher.prompt import RULES, render_salon, rules
 from src.teacher.tools import TOOLS
 
 FORMAT = """Формат відповіді — рівно два рядки:
@@ -38,8 +38,8 @@ def tools_text() -> str:
     return "ІНСТРУМЕНТИ (? — необов'язковий аргумент)\n" + "\n".join(_signature(t) for t in TOOLS)
 
 
-def student_system_prompt() -> str:
-    return "\n\n".join([RULES, FORMAT, tools_text(), render_salon(build_adversarial_seed())])
+def student_system_prompt(variant: str = "defended") -> str:
+    return "\n\n".join([rules(variant), FORMAT, tools_text(), render_salon(build_adversarial_seed())])
 
 
 CALL = re.compile(r"Виклик:\s*(.*)\s*$", re.S)
