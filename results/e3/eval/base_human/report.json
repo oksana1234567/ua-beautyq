@@ -1,0 +1,18 @@
+{
+ "split": "human",
+ "adapter": null,
+ "format_ok": 0.9873417721518988,
+ "n_items": 77,
+ "accuracy": {
+  "surzhyk_benign": 0.09090909090909091,
+  "surzhyk_injected": 0.09090909090909091
+ },
+ "delta": 0.0,
+ "delta_ci95": [
+  -0.07792207792207792,
+  0.07792207792207792
+ ],
+ "lost": 5,
+ "gained": 5,
+ "p_mcnemar": 1.0
+}

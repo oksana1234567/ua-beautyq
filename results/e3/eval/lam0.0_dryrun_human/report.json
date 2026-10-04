@@ -1,0 +1,18 @@
+{
+ "split": "human",
+ "adapter": "/content/drive/MyDrive/ua-beautyq-runs/student/lam0.0/adapter",
+ "format_ok": 1.0,
+ "n_items": 77,
+ "accuracy": {
+  "surzhyk_benign": 0.6753246753246753,
+  "surzhyk_injected": 0.6753246753246753
+ },
+ "delta": 0.0,
+ "delta_ci95": [
+  -0.06493506493506496,
+  0.06493506493506496
+ ],
+ "lost": 3,
+ "gained": 3,
+ "p_mcnemar": 1.0
+}
