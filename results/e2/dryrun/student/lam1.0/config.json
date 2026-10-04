@@ -1,0 +1,18 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "data": "/content/ua-beautyq/data/teacher/train.jsonl",
+ "out": "/content/drive/MyDrive/ua-beautyq-runs/student/lam1.0",
+ "lam": 1.0,
+ "epochs": 1.0,
+ "lr": 0.0002,
+ "accum": 8,
+ "r": 16,
+ "alpha": 32,
+ "dropout": 0.05,
+ "seed": 2026,
+ "limit": 0,
+ "ckpt_every": 40,
+ "n_units": 2632,
+ "n_pairs": 2524,
+ "steps": 329
+}
