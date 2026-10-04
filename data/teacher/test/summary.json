@@ -1,0 +1,16 @@
+{
+ "opus": {
+  "model": "claude-opus-5-5",
+  "cores": 118,
+  "accuracy": {
+   "A": 0.992,
+   "B": 0.983,
+   "C": 0.966,
+   "D": 0.958
+  },
+  "beta": 0.31,
+  "no_tool_call": 20,
+  "errors": 0,
+  "cost_usd": 3.18
+ }
+}

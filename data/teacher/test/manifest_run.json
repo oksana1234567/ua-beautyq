@@ -1,0 +1,21 @@
+{
+ "created_utc": "2026-10-04T13:39:40+00:00",
+ "code_sha256": "e53acfe5cb7ea09a5c58bb6daf15aacb7e43ee9a182ebde6354f346e82adb80e",
+ "python": "3.14.2",
+ "anthropic_sdk": "1.11.0",
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ },
+ "code_commit": "118b9f2ca603c2711f70a8d7e12cf8dbb74169fd",
+ "stage": "e3_test",
+ "models": {
+  "opus": "claude-opus-5-5"
+ },
+ "data": "тестова частина, 4 умови, 120 ядер (118 без неоднозначних)",
+ "answers": 480,
+ "errors": 0,
+ "cost_usd": 3.18,
+ "run_date": "2026-10-04"
+}

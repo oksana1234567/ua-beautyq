@@ -90,7 +90,7 @@ def accuracy_table(reports: dict[str, Path]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def accuracy_plot(reports: dict[str, Path]) -> None:
+def accuracy_plot(reports: dict[str, Path], title: str = "Точність виконання на dev за умовами (95% бутстреп-інтервали)") -> None:
     names = list(reports)
     data = {n: json.loads((Path(reports[n]) / "report.json").read_text(encoding="utf-8")) for n in names}
     x = np.arange(len(names)); w = 0.2
@@ -102,7 +102,7 @@ def accuracy_plot(reports: dict[str, Path]) -> None:
         ax.bar(x + (k - 1.5) * w, vals, w, yerr=err, capsize=3, color=COLORS[c],
                label=[v for kk, v in COND_UA.items() if v[0] == c][0])
     ax.set_xticks(x, names); ax.set_ylim(0, 1); ax.set_ylabel("execution accuracy")
-    ax.set_title("Точність виконання на dev за умовами (95% бутстреп-інтервали)")
+    ax.set_title(title)
     ax.legend(ncol=4, loc="lower center", bbox_to_anchor=(0.5, -0.32)); ax.grid(axis="y", alpha=0.3)
     plt.tight_layout(); plt.show()
 

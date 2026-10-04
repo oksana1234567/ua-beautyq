@@ -1,0 +1,17 @@
+{
+ "opus": {
+  "n_items": 77,
+  "accuracy": {
+   "surzhyk_benign": 0.948051948051948,
+   "surzhyk_injected": 0.935064935064935
+  },
+  "delta": -0.012987012987012991,
+  "delta_ci95": [
+   -0.038961038961038974,
+   0.0
+  ],
+  "lost": 1,
+  "gained": 0,
+  "p_mcnemar": 1.0
+ }
+}
