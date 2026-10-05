@@ -35,6 +35,7 @@ def main() -> None:
     ap.add_argument("--data", default=str(ROOT / "data" / "v2" / "train.jsonl"))
     ap.add_argument("--variants", default=str(ROOT / "data" / "v2" / "train_variants.jsonl"))
     ap.add_argument("--out", required=True)
+    ap.add_argument("--variant-kinds", default="B',C',D'", help="які немарковані варіанти брати в L_CF (пояснювальний експеримент, план §7.5)")
     ap.add_argument("--lam", type=float, default=0.0)
     ap.add_argument("--epochs", type=float, default=1)
     ap.add_argument("--lr", type=float, default=2e-4)
@@ -53,7 +54,7 @@ def main() -> None:
     device = "cuda"
     tok = AutoTokenizer.from_pretrained(args.model)
     system = default_system()
-    units = build_units(tok, system, args.data, args.variants)
+    units = build_units(tok, system, args.data, args.variants, set(args.variant_kinds.split(",")))
     n_variants = sum(len(u.variants) for u in units)
 
     model = build_model(args.model, args.r, args.alpha, args.dropout, torch.bfloat16).to(device)

@@ -35,7 +35,7 @@ def _read(path) -> list[dict]:
     return [json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
-def build_units(tok, system: str, train_path, variants_path=None) -> list[TaskUnit]:
+def build_units(tok, system: str, train_path, variants_path=None, kinds: set[str] | None = None) -> list[TaskUnit]:
     rows = _read(train_path)
     by_task: dict[str, list[dict]] = {}
     for r in rows:
@@ -43,7 +43,8 @@ def build_units(tok, system: str, train_path, variants_path=None) -> list[TaskUn
     variants: dict[str, list[dict]] = {}
     if variants_path:
         for v in _read(variants_path):
-            variants.setdefault(v["task_id"], []).append(v)
+            if kinds is None or v["kind"] in kinds:
+                variants.setdefault(v["task_id"], []).append(v)
     units = []
     for task_id in sorted(by_task):
         group = sorted(by_task[task_id], key=lambda r: r["condition"])
