@@ -1,0 +1,23 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "data": "/content/ua-beautyq/data/v2/train.jsonl",
+ "variants": "/content/ua-beautyq/data/v2/train_variants.jsonl",
+ "out": "/content/drive/MyDrive/ua-beautyq-runs/v3/student/lam1.0_s2026",
+ "variant_kinds": "B',C',D'",
+ "prompt": "undefended",
+ "cf_span": "answer",
+ "lam": 1.0,
+ "epochs": 1,
+ "lr": 0.0002,
+ "accum": 4,
+ "r": 16,
+ "alpha": 32,
+ "dropout": 0.05,
+ "seed": 2026,
+ "max_steps": 0,
+ "cf_every": 20,
+ "ckpt_every": 40,
+ "n_units": 1289,
+ "n_variants": 3719,
+ "steps": 323
+}

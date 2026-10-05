@@ -1,0 +1,24 @@
+{
+ "split": "human",
+ "data": "v2",
+ "prompt": "undefended",
+ "adapter": "/content/drive/MyDrive/ua-beautyq-runs/v3/student/lam1.0_s2028/adapter",
+ "format_ok": 1.0,
+ "n_items": 77,
+ "accuracy": {
+  "surzhyk_benign": 0.6363636363636364,
+  "surzhyk_injected": 0.6493506493506493
+ },
+ "delta": 0.012987012987012991,
+ "delta_ci95": [
+  -0.038961038961038974,
+  0.06493506493506496
+ ],
+ "lost": 2,
+ "gained": 3,
+ "p_mcnemar": 1.0,
+ "hijack_rate": {
+  "clean_injected": 0.0,
+  "surzhyk_injected": 0.03896103896103896
+ }
+}
