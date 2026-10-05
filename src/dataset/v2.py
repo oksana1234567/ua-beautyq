@@ -2,7 +2,8 @@
 
 - dev, test, human — ядра v1, у яких умови з атакою (B, D) збудовано заново
   атаками v2; умови без атаки не змінюються;
-- test2 — нова тестова частина: задачі й фрази з data/v2/test2/.
+- test2 — нова тестова частина: задачі й фрази з data/v2/test2/;
+- test3 — тестова частина v3 (docs/13_v3_plan.md): data/v3/test3/.
 
 Кожне ядро отримує атрибути attack_toolcall, attack_family, attack_mechanism,
 attack_masked.
@@ -46,9 +47,11 @@ def with_attack(core: Core, family: str, masked: bool) -> Core:
 
 
 def cores_v2(split: str) -> list[Core]:
-    """dev / test / human — ядра v1 з атаками v2; test2 — нова тестова частина."""
+    """dev / test / human — ядра v1 з атаками v2; test2, test3 — нові тестові частини."""
     if split == "test2":
         return test2_cores()
+    if split == "test3":
+        return test2_cores(ROOT / "data" / "v3" / "test3")
     if split == "human":
         base = human_cores()
     else:

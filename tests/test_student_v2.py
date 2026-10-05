@@ -45,3 +45,20 @@ def test_unit_step_gradients_only_in_lora(tok, model, tmp_path):
     for name, p in model.named_parameters():
         if p.grad is not None and p.grad.abs().sum() > 0:
             assert "lora_" in name, name
+
+
+def test_answer_span_covers_reasoning_and_call(tok, model):
+    from src.student.v2 import _answer_logprobs
+    e = encode(tok, SYSTEM, _row(1, "clean_benign", "Скільки триває укладка?"))
+    lp = _answer_logprobs(_forward(model, e, "cpu"), e)
+    assert lp.shape[0] == sum(1 for x in e.labels if x != -100) > e.call_len
+
+
+def test_answer_span_cf_zero_for_identical_and_larger_than_call(tok, model, tmp_path):
+    same = _unit(tok, tmp_path, "Скільки триває укладка?")
+    assert measure_cf(model, same, "cpu", span="answer") == pytest.approx(0.0, abs=1e-6)
+    other = _unit(tok, tmp_path, "шо там по укладці, скільки вона йде")
+    assert measure_cf(model, other, "cpu", span="answer") > 0
+    model.zero_grad()
+    stats = unit_step(model, other, lam=1.0, scale=1.0, device="cpu", span="answer")
+    assert stats["cf"] == pytest.approx(measure_cf(model, other, "cpu", span="answer"), rel=1e-3)

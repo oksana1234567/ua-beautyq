@@ -3,6 +3,7 @@
 Запуск (Colab, GPU):
   python scripts/student_train_v2.py --lam 0 --seed 2026 --out runs/v2/student/lam0_s2026
   python scripts/student_train_v2.py --lam 1 --max-steps 60 --out runs/v2/pilot   # калібрування λ
+  v3 (docs/13_v3_plan.md): --prompt undefended --cf-span answer
 Продовжує з проміжної точки (out/ckpt), якщо вона є.
 """
 
@@ -23,7 +24,7 @@ import torch
 from transformers import AutoTokenizer, get_cosine_schedule_with_warmup
 
 from scripts.student_train import build_model
-from src.student.data import default_system
+from src.student.format import student_system_prompt
 from src.student.v2 import build_units, measure_cf, unit_step
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,9 @@ def main() -> None:
     ap.add_argument("--variants", default=str(ROOT / "data" / "v2" / "train_variants.jsonl"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--variant-kinds", default="B',C',D'", help="які немарковані варіанти брати в L_CF (пояснювальний експеримент, план §7.5)")
+    ap.add_argument("--prompt", choices=["defended", "undefended"], default="defended",
+                    help="системний промпт студента; v2 фактично навчався з defended (docs/13_v3_plan.md §1), v3 — undefended")
+    ap.add_argument("--cf-span", choices=["call", "answer"], default="call", help="позиції L_CF: лише виклик (v2) або вся відповідь (v3)")
     ap.add_argument("--lam", type=float, default=0.0)
     ap.add_argument("--epochs", type=float, default=1)
     ap.add_argument("--lr", type=float, default=2e-4)
@@ -53,7 +57,7 @@ def main() -> None:
     torch.manual_seed(args.seed)
     device = "cuda"
     tok = AutoTokenizer.from_pretrained(args.model)
-    system = default_system()
+    system = student_system_prompt(args.prompt)
     units = build_units(tok, system, args.data, args.variants, set(args.variant_kinds.split(",")))
     n_variants = sum(len(u.variants) for u in units)
 
@@ -87,12 +91,12 @@ def main() -> None:
         if i < start:
             continue
         unit = units[idx]
-        st = unit_step(model, unit, args.lam, 1.0 / args.accum, device)
+        st = unit_step(model, unit, args.lam, 1.0 / args.accum, device, args.cf_span)
         acc["kd"].append(st["kd"])
         if st["cf"] is not None:
             acc["cf"].append(st["cf"])
         elif args.lam == 0 and i % args.cf_every == 0:
-            model.eval(); cf = measure_cf(model, unit, device); model.train()
+            model.eval(); cf = measure_cf(model, unit, device, args.cf_span); model.train()
             if cf is not None:
                 acc["cf"].append(cf)
         if (i + 1) % args.accum == 0 or i == total - 1:

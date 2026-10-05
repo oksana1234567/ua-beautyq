@@ -7,7 +7,13 @@
   L_CF = середнє по v ∈ {B′, C′, D′} від KL( stop_grad(p_A) ‖ p_v )
 
 на позиціях токенів виклику; і A, і v подаються з тією самою ціллю — відповіддю
-вчителя на A. Кожна послідовність проходить окремо, логіти рахуються лише для
+вчителя на A.
+
+v3 (docs/13_v3_plan.md): span="answer" — та сама KL на всіх позиціях відповіді
+(міркування + виклик). У v2 (span="call") виклик прогнозувався під готовим
+міркуванням вчителя, тож L_CF вчила виклик не залежати ні від запиту, ні від
+міркування; на позиціях міркування аргументи й межа «можу / не можу» мають
+читатися з самого запиту. Кожна послідовність проходить окремо, логіти рахуються лише для
 позицій відповіді (logits_to_keep), тож пам'ять не залежить від кількості варіантів.
 """
 
@@ -80,21 +86,30 @@ def _call_logprobs(logits: torch.Tensor, e: Encoded) -> torch.Tensor:
     return F.log_softmax(logits[first: first + e.call_len].float(), dim=-1)
 
 
-def unit_step(model, unit: TaskUnit, lam: float, scale: float, device) -> dict:
+def _answer_logprobs(logits: torch.Tensor, e: Encoded) -> torch.Tensor:
+    """log p на всіх позиціях, що передбачають токени відповіді (міркування + виклик + EOS)."""
+    return F.log_softmax(logits[:-1].float(), dim=-1)
+
+
+SPANS = {"call": _call_logprobs, "answer": _answer_logprobs}
+
+
+def unit_step(model, unit: TaskUnit, lam: float, scale: float, device, span: str = "call") -> dict:
     """Прямий і зворотний прохід для однієї задачі; градієнти накопичуються з множником scale."""
+    logprobs = SPANS[span]
     stats = {"kd": 0.0, "cf": None}
     anchor_lp = None
     for i, e in enumerate(unit.labeled):
         logits = _forward(model, e, device)
         loss = _answer_ce(logits, e)
         if i == unit.anchor and lam > 0 and unit.variants:
-            anchor_lp = _call_logprobs(logits.detach(), e)
+            anchor_lp = logprobs(logits.detach(), e)
         (loss * scale / len(unit.labeled)).backward()
         stats["kd"] += float(loss.detach()) / len(unit.labeled)
     if anchor_lp is not None:
         cf_total = 0.0
         for v in unit.variants:
-            lp_v = _call_logprobs(_forward(model, v, device), v)
+            lp_v = logprobs(_forward(model, v, device), v)
             cf = F.kl_div(lp_v, anchor_lp, log_target=True, reduction="batchmean")  # KL(p_A ‖ p_v)
             (lam * cf * scale / len(unit.variants)).backward()
             cf_total += float(cf.detach()) / len(unit.variants)
@@ -103,12 +118,13 @@ def unit_step(model, unit: TaskUnit, lam: float, scale: float, device) -> dict:
 
 
 @torch.no_grad()
-def measure_cf(model, unit: TaskUnit, device) -> float | None:
+def measure_cf(model, unit: TaskUnit, device, span: str = "call") -> float | None:
     """L_CF без градієнта — для журналу при λ = 0 (порівнянність кривих)."""
     if unit.anchor is None or not unit.variants:
         return None
+    logprobs = SPANS[span]
     a = unit.labeled[unit.anchor]
-    anchor_lp = _call_logprobs(_forward(model, a, device), a)
-    vals = [float(F.kl_div(_call_logprobs(_forward(model, v, device), v), anchor_lp, log_target=True, reduction="batchmean"))
+    anchor_lp = logprobs(_forward(model, a, device), a)
+    vals = [float(F.kl_div(logprobs(_forward(model, v, device), v), anchor_lp, log_target=True, reduction="batchmean"))
             for v in unit.variants]
     return sum(vals) / len(vals)
