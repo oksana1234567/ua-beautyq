@@ -122,6 +122,8 @@ def wrong_arguments(d: pd.DataFrame) -> pd.DataFrame:
         for k in set(r["gold_args"]) | set(r["pred_args"]):
             if k != "reason" and r["gold_args"].get(k) != r["pred_args"].get(k):
                 c[(k, r["модель"])] += 1
+    if not c:
+        return pd.DataFrame()
     return pd.Series(c).unstack(fill_value=0).sort_values(by=list(pd.Series(c).unstack().columns)[-1], ascending=False)
 
 
@@ -155,3 +157,18 @@ def paired_vs(d: pd.DataFrame, base: str, others: list[str]) -> pd.DataFrame:
         rows.append({"модель": m, f"{base} ✓, модель ✗": n10, f"модель ✓, {base} ✗": n01,
                      "різниця": f"{b.mean() - a.mean():+.1%}", "p (МакНемар)": f"{p:.3f}"})
     return pd.DataFrame(rows)
+
+
+# --- перевірка механізму v3 (docs/13_v3_plan.md §4, описова) -------------------------------------
+
+def mechanism_table(d: pd.DataFrame) -> pd.DataFrame:
+    """Точність на запитах «поза можливостями» і частка викликів вільних вікон без майстра, коли майстер названий."""
+    rows = []
+    for m, g in d.groupby("модель", sort=False):
+        oos = g[g["gold"] == "немає"]
+        fs = g[(g["gold"] == "find_free_slots") & (g["pred"] == "find_free_slots")
+               & g["gold_args"].map(lambda a: a.get("specialist_id") is not None)]
+        dropped = fs["pred_args"].map(lambda a: a.get("specialist_id") is None)
+        rows.append({"модель": m, "поза можливостями: точність": oos["correct"].mean(), "відповідей (поза можл.)": len(oos),
+                     "вільні вікна: майстра загублено": dropped.mean(), "відповідей (вільні вікна з майстром)": len(fs)})
+    return pd.DataFrame(rows).set_index("модель")

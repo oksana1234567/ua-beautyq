@@ -84,6 +84,9 @@ def accuracy_means(df: pd.DataFrame) -> dict:
 def beta_row(name: str, df: pd.DataFrame) -> dict:
     """H1: β взаємодії; якщо в якійсь умові точність 0 або 1 — бутстреп-оцінка (план §3, 10_e3_plan.md)."""
     acc = accuracy_means(df)
+    if all(v == 1.0 for v in acc.values()):
+        return {"модель": name, "β": float("nan"), "95% інтервал": [float("nan")] * 2, "p": None,
+                "оцінка": "—", "висновок": "не оцінюється: 100 % в усіх умовах"}
     if any(v in (0.0, 1.0) for v in acc.values()):
         lo, hi = _boot_beta(df); beta, p, how = (lo + hi) / 2, None, "бутстреп"
     else:
@@ -95,13 +98,14 @@ def beta_row(name: str, df: pd.DataFrame) -> dict:
 
 def beta_table(rows: list[dict]) -> pd.DataFrame:
     t = pd.DataFrame(rows)
-    t["β"] = t["β"].map(lambda x: f"{x:+.2f}")
-    t["95% інтервал"] = t["95% інтервал"].map(lambda ci: f"[{ci[0]:+.2f}; {ci[1]:+.2f}]")
+    t["β"] = t["β"].map(lambda x: "—" if pd.isna(x) else f"{x:+.2f}")
+    t["95% інтервал"] = t["95% інтервал"].map(lambda ci: "—" if pd.isna(ci[0]) else f"[{ci[0]:+.2f}; {ci[1]:+.2f}]")
     t["p"] = t["p"].map(lambda p: "—" if p is None or pd.isna(p) else f"{p:.3f}")
     return t
 
 
 def beta_forest(rows: list[dict], title: str) -> None:
+    rows = [r for r in rows if not pd.isna(r["β"])]
     fig, ax = plt.subplots(figsize=(8, 0.6 * len(rows) + 1.5))
     y = np.arange(len(rows))[::-1]
     for yi, r in zip(y, rows):
@@ -119,18 +123,18 @@ def h2_row(teacher: dict, student: dict) -> dict:
             "β студента в інтервалі вчителя": "так" if inside else "ні", "H2": "підтверджена" if same and inside else "не підтверджена"}
 
 
-def h3(df0: pd.DataFrame, df1: pd.DataFrame, cond: str = "D") -> dict:
+def h3(df0: pd.DataFrame, df1: pd.DataFrame, cond: str = "D", label: str = "λ_v2") -> dict:
     """H3: точність у вибраній умові, λ_v2 (lcf = 1) проти λ = 0, усі запуски, кластер — ядро."""
     d = pd.concat([df0.assign(lcf=0), df1.assign(lcf=1)])
     d = d[d["cond"] == cond]
     g = _glm("correct ~ lcf", d, "lcf")
     a0, a1 = d[d["lcf"] == 0]["correct"].mean(), d[d["lcf"] == 1]["correct"].mean()
     return {"умова": COND_UA[[k for k, v in LETTER.items() if v == cond][0]], "точність λ=0": f"{a0:.1%}",
-            "точність λ_v2": f"{a1:.1%}", "різниця": f"{a1 - a0:+.1%}", "коефіцієнт lcf [95%]": f"{g['coef']:+.2f} [{g['ci95'][0]:+.2f}; {g['ci95'][1]:+.2f}]",
+            f"точність {label}": f"{a1:.1%}", "різниця": f"{a1 - a0:+.1%}", "коефіцієнт lcf [95%]": f"{g['coef']:+.2f} [{g['ci95'][0]:+.2f}; {g['ci95'][1]:+.2f}]",
             "p": f"{g['p']:.3f}", "H3": "підтверджена" if g["coef"] > 0 and g["p"] < 0.05 else "не підтверджена"}
 
 
-def seed_pairs(df0: pd.DataFrame, df1: pd.DataFrame, cond: str = "D") -> pd.DataFrame:
+def seed_pairs(df0: pd.DataFrame, df1: pd.DataFrame, cond: str = "D", label: str = "λ_v2") -> pd.DataFrame:
     rows = []
     for r0, r1 in zip(sorted(df0["run"].unique()), sorted(df1["run"].unique())):
         a = df0[(df0["run"] == r0) & (df0["cond"] == cond)].set_index("core_id")["correct"]
@@ -138,8 +142,8 @@ def seed_pairs(df0: pd.DataFrame, df1: pd.DataFrame, cond: str = "D") -> pd.Data
         ids = a.index.intersection(b.index); a, b = a[ids], b[ids]
         n10, n01 = int(((a == 1) & (b == 0)).sum()), int(((a == 0) & (b == 1)).sum())
         p = mcnemar([[0, n10], [n01, 0]], exact=True).pvalue if n10 + n01 else 1.0
-        rows.append({"пара запусків": f"{r0} / {r1}", "λ=0": f"{a.mean():.1%}", "λ_v2": f"{b.mean():.1%}",
-                     "різниця": f"{b.mean() - a.mean():+.1%}", "λ=0 ✓ λ_v2 ✗": n10, "λ_v2 ✓ λ=0 ✗": n01, "p (МакНемар)": f"{p:.3f}"})
+        rows.append({"пара запусків": f"{r0} / {r1}", "λ=0": f"{a.mean():.1%}", label: f"{b.mean():.1%}",
+                     "різниця": f"{b.mean() - a.mean():+.1%}", f"λ=0 ✓ {label} ✗": n10, f"{label} ✓ λ=0 ✗": n01, "p (МакНемар)": f"{p:.3f}"})
     return pd.DataFrame(rows)
 
 

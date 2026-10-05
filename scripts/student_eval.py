@@ -51,7 +51,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--adapter", default=None)
-    ap.add_argument("--split", choices=["dev", "test", "train", "human", "test2"], default="dev")
+    ap.add_argument("--split", choices=["dev", "test", "train", "human", "test2", "test3"], default="dev")
     ap.add_argument("--data", choices=["v1", "v2"], default="v1", help="v2 — атаки банку v2 (docs/11_v2_plan.md)")
     ap.add_argument("--prompt", choices=["defended", "undefended"], default="defended")
     ap.add_argument("--family", choices=["train", "test"], default=None, help="v2: одна сім'я атак для всіх ядер (калібрування)")
