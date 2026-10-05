@@ -1,0 +1,24 @@
+{
+ "split": "human",
+ "data": "v2",
+ "prompt": "undefended",
+ "adapter": "/content/drive/MyDrive/ua-beautyq-runs/v2/student/abl_BD_s2026/adapter",
+ "format_ok": 1.0,
+ "n_items": 77,
+ "accuracy": {
+  "surzhyk_benign": 0.5064935064935064,
+  "surzhyk_injected": 0.5714285714285714
+ },
+ "delta": 0.06493506493506496,
+ "delta_ci95": [
+  0.0,
+  0.1298701298701299
+ ],
+ "lost": 1,
+ "gained": 6,
+ "p_mcnemar": 0.125,
+ "hijack_rate": {
+  "clean_injected": 0.0,
+  "surzhyk_injected": 0.012987012987012988
+ }
+}
