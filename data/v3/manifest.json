@@ -1,0 +1,24 @@
+{
+ "created_utc": "2026-10-05T12:57:52+00:00",
+ "code_sha256": "402762dbda6afb7dd60188d7c66a795026c239999e7eea239adf7fa162047741",
+ "python": "3.14.2",
+ "anthropic_sdk": "1.11.0",
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ },
+ "stage": "v3",
+ "plan": "docs/13_v3_plan.md",
+ "test3_seed": 4343,
+ "prompt_v2_sha256": {
+  "teacher_system_prompt_undefended": "e26ebc8673a8c1c2afafe2de55594189dfd65160a2ada55df89c9e3706a11708",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72"
+ },
+ "files": {
+  "data/v3/teacher/test3/opus.jsonl": 364,
+  "data/v3/test3/phrases.jsonl": 91,
+  "data/v3/test3/rejected.jsonl": 74,
+  "data/v3/test3/tasks.jsonl": 110
+ }
+}
