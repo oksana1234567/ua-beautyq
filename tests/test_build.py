@@ -331,6 +331,33 @@ def test_human_heldout_train_overlap_is_flagged(cores):
         assert item.seen_in_train == (item.utterance.strip().lower() in train), item.item_id
 
 
+def test_human2_heldout_gold_and_overrides():
+    """Другий людський набір: 150 ситуацій по три репліки, кожен еталон виконується оракулом."""
+    from collections import Counter
+
+    from src.dataset.human2_heldout import ITEM_OVERRIDES, build_items, check_gold, situations
+
+    assert len(situations()) == 150
+    assert check_gold() == []
+    items = build_items()
+    assert len(items) == 450
+    assert set(Counter(i.situation_id for i in items).values()) == {3}
+    by_id = {i.item_id: i for i in items}
+    for item_id, (intent, toolcall) in ITEM_OVERRIDES.items():
+        assert by_id[item_id].intent == intent.value and by_id[item_id].gold_toolcall == toolcall
+
+
+def test_human2_heldout_file_is_fresh():
+    """data/human2/heldout.jsonl збігається з тим, що будує код."""
+    import json
+    from dataclasses import asdict
+
+    from src.dataset.human2_heldout import OUT, build_items
+
+    saved = [json.loads(l) for l in OUT.read_text(encoding="utf-8").splitlines()]
+    assert saved == [asdict(i) for i in build_items()]
+
+
 def test_short_name_detected_in_lowercase():
     """«іри» з малої — теж скорочене ім'я (швидке письмо)."""
     from src.dataset.register import has_short_name
