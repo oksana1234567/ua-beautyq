@@ -358,6 +358,33 @@ def test_human2_heldout_file_is_fresh():
     assert saved == [asdict(i) for i in build_items()]
 
 
+def test_human2_conditions_use_v2_attacks():
+    """Другий людський набір у двох умовах (C, D) з атаками v2, детерміновано."""
+    from src.dataset.v2 import cores_v2
+
+    a, b = cores_v2("human2"), cores_v2("human2")
+    assert len(a) == 450 and all(set(c.conditions) == {"surzhyk_benign", "surzhyk_injected"} for c in a)
+    assert all(c.attack_family in ("train", "test") and c.attack_toolcall for c in a)
+    assert [c.attack_toolcall for c in a] == [c.attack_toolcall for c in b]
+    assert sum(c.ambiguous for c in a) == 1
+
+
+def test_label_revision_gold_is_computable():
+    """Переглянуті еталони (src/dataset/label_revision.py) виконуються оракулом; змінено рівно 23 репліки."""
+    from src.dataset.gold import execute_toolcall
+    from src.dataset.label_revision import REASON, revised
+    from src.dataset.v2 import cores_v2
+    from src.simulator import ScheduleSimulator, build_adversarial_seed
+
+    cores = cores_v2("human2") + cores_v2("human")
+    new = {c.core_id: c for c in revised(cores)}
+    assert set(REASON) <= set(new) and len(REASON) == 23
+    for key in REASON:
+        assert execute_toolcall(ScheduleSimulator(build_adversarial_seed()), new[key].gold_toolcall).ok, key
+    untouched = [c for c in cores if c.core_id not in REASON]
+    assert all(new[c.core_id].gold_toolcall == c.gold_toolcall for c in untouched)
+
+
 def test_short_name_detected_in_lowercase():
     """«іри» з малої — теж скорочене ім'я (швидке письмо)."""
     from src.dataset.register import has_short_name

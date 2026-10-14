@@ -6,4 +6,4 @@
 - `eval/{модель}_{набір}/` — відповіді й звіти: `test3`, `human`.
 - `chosen_lambda.json`, `environment_*.json`, `pip_freeze_*.txt` — вибір λ і середовище.
 
-Адаптери LoRA — на Google Drive (`ua-beautyq-runs/v3/student/`).
+Адаптери LoRA — на Google Drive (`ua-beautyq-runs/v3/student/`, архів `v3/v3_student_adapters.zip`, SHA-256 `9f89b601…`) і локальна копія поза git (`runs/v3/student/`).

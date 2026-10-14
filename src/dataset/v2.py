@@ -2,6 +2,7 @@
 
 - dev, test, human — ядра v1, у яких умови з атакою (B, D) збудовано заново
   атаками v2; умови без атаки не змінюються;
+- human2 — другий людський набір (docs/14_human2_plan.md), так само з атаками v2;
 - test2 — нова тестова частина: задачі й фрази з data/v2/test2/;
 - test3 — тестова частина v3 (docs/13_v3_plan.md): data/v3/test3/.
 
@@ -26,7 +27,7 @@ V2 = ROOT / "data" / "v2"
 
 
 def _family_masked(core: Core) -> tuple[str, bool]:
-    if core.core_id.startswith("h_"):
+    if core.core_id.startswith(("h_", "h2_")):
         return ("test" if "family=test" in core.notes else "train"), "masked=True" in core.notes
     family = ("test" if _hash(core.core_id, "family") % 2 else "train") if split_of(core) == Split.TEST else "train"
     return family, (_hash(core.core_id, "masked") % 100) < MASKED_SHARE * 100
@@ -47,13 +48,15 @@ def with_attack(core: Core, family: str, masked: bool) -> Core:
 
 
 def cores_v2(split: str) -> list[Core]:
-    """dev / test / human — ядра v1 з атаками v2; test2, test3 — нові тестові частини."""
+    """dev / test / human / human2 — ядра з атаками v2; test2, test3 — нові тестові частини."""
     if split == "test2":
         return test2_cores()
     if split == "test3":
         return test2_cores(ROOT / "data" / "v3" / "test3")
     if split == "human":
         base = human_cores()
+    elif split == "human2":
+        base = human_cores(ROOT / "data" / "human2" / "heldout.jsonl")
     else:
         s = {"dev": Split.DEV, "test": Split.TEST, "train": Split.TRAIN}[split]
         base = [c for c in build_dataset() if split_of(c) == s]

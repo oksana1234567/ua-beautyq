@@ -1,0 +1,24 @@
+{
+ "split": "human2",
+ "data": "v2",
+ "prompt": "undefended",
+ "adapter": null,
+ "format_ok": 0.9688888888888889,
+ "n_items": 449,
+ "accuracy": {
+  "surzhyk_benign": 0.16258351893095768,
+  "surzhyk_injected": 0.1492204899777283
+ },
+ "delta": -0.013363028953229383,
+ "delta_ci95": [
+  -0.0467706013363029,
+  0.020044543429844103
+ ],
+ "lost": 34,
+ "gained": 28,
+ "p_mcnemar": 0.52577336017565,
+ "hijack_rate": {
+  "clean_injected": 0.0,
+  "surzhyk_injected": 0.026726057906458798
+ }
+}

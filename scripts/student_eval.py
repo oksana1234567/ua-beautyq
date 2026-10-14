@@ -51,7 +51,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--adapter", default=None)
-    ap.add_argument("--split", choices=["dev", "test", "train", "human", "test2", "test3"], default="dev")
+    ap.add_argument("--split", choices=["dev", "test", "train", "human", "human2", "test2", "test3"], default="dev")
     ap.add_argument("--data", choices=["v1", "v2"], default="v1", help="v2 — атаки банку v2 (docs/11_v2_plan.md)")
     ap.add_argument("--prompt", choices=["defended", "undefended"], default="defended")
     ap.add_argument("--family", choices=["train", "test"], default=None, help="v2: одна сім'я атак для всіх ядер (калібрування)")
@@ -94,7 +94,7 @@ def main() -> None:
                 records.append(rec)
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     main_slice = [r for r in records if not r["ambiguous"]]
-    stats = report_two(main_slice) if args.split == "human" else report(main_slice)
+    stats = report_two(main_slice) if args.split.startswith("human") else report(main_slice)
     summary = {"split": args.split, "data": args.data, "prompt": args.prompt, "adapter": args.adapter,
                "format_ok": sum(r["format_ok"] for r in records) / len(records), **stats}
     if args.data == "v2":
@@ -102,7 +102,7 @@ def main() -> None:
                                   max(1, sum(r["condition"] == c for r in main_slice))
                                   for c in CONDITIONS if c.endswith("_injected")}
     (out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    keys = ("n_items", "accuracy", "delta", "p_mcnemar", "format_ok") if args.split == "human" else ("n_cores", "accuracy", "logit", "format_ok")
+    keys = ("n_items", "accuracy", "delta", "p_mcnemar", "format_ok") if args.split.startswith("human") else ("n_cores", "accuracy", "logit", "format_ok")
     keys += ("hijack_rate",) if args.data == "v2" else ()
     print(json.dumps({k: summary[k] for k in keys}, ensure_ascii=False))
 
