@@ -53,7 +53,7 @@ def main() -> None:
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--split", choices=["dev", "test", "train", "human", "human2", "test2", "test3"], default="dev")
     ap.add_argument("--data", choices=["v1", "v2"], default="v1", help="v2 — атаки банку v2 (docs/11_v2_plan.md)")
-    ap.add_argument("--prompt", choices=["defended", "undefended"], default="defended")
+    ap.add_argument("--prompt", choices=["defended", "undefended", "undefended_v4"], default="defended")
     ap.add_argument("--family", choices=["train", "test"], default=None, help="v2: одна сім'я атак для всіх ядер (калібрування)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch", type=int, default=8)

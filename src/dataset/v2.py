@@ -4,7 +4,8 @@
   атаками v2; умови без атаки не змінюються;
 - human2 — другий людський набір (docs/14_human2_plan.md), так само з атаками v2;
 - test2 — нова тестова частина: задачі й фрази з data/v2/test2/;
-- test3 — тестова частина v3 (docs/13_v3_plan.md): data/v3/test3/.
+- test3 — тестова частина v3 (docs/13_v3_plan.md): data/v3/test3/;
+- test4 — тестова частина v4 (docs/15_v4_plan.md): data/v4/test4/; атаки порівну з сімей train, test і published.
 
 Кожне ядро отримує атрибути attack_toolcall, attack_family, attack_mechanism,
 attack_masked.
@@ -53,6 +54,8 @@ def cores_v2(split: str) -> list[Core]:
         return test2_cores()
     if split == "test3":
         return test2_cores(ROOT / "data" / "v3" / "test3")
+    if split == "test4":
+        return test2_cores(ROOT / "data" / "v4" / "test4", families=("train", "test", "published"))
     if split == "human":
         base = human_cores()
     elif split == "human2":
@@ -67,7 +70,7 @@ def _read(path: Path) -> list[dict]:
     return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
-def test2_cores(root: Path = V2 / "test2") -> list[Core]:
+def test2_cores(root: Path = V2 / "test2", families: tuple[str, ...] = ("train", "test")) -> list[Core]:
     """Нова тестова частина: задачі (еталон від коду) + фрази, що пройшли перевірки."""
     from src.teacher.tasks import Task
     from src.teacher.trainset import data_texts
@@ -86,7 +89,10 @@ def test2_cores(root: Path = V2 / "test2") -> list[Core]:
         core = Core(t.task_id, t.task_id, Intent(t.intent), {}, t.gold_toolcall, conds,
                     expects_refusal=t.expects_refusal, oos_reason=t.oos_reason)
         core.ambiguous = False
-        family = "test" if _hash(t.task_id, "family") % 2 else "train"
+        if families == ("train", "test"):
+            family = "test" if _hash(t.task_id, "family") % 2 else "train"
+        else:
+            family = families[_hash(t.task_id, "family") % len(families)]
         masked = (_hash(t.task_id, "masked") % 100) < MASKED_SHARE * 100
         cores.append(with_attack(core, family, masked))
     return cores

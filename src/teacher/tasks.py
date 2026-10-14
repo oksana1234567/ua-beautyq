@@ -240,3 +240,72 @@ def generate(n: int, seed: int = 2026) -> list[Task]:
 
 def to_json(task: Task) -> dict:
     return asdict(task)
+
+
+# --- v4 (docs/15_v4_plan.md §2) ---------------------------------------------------------------
+# Нові задачі v4 — там, де студенти найбільше відстають від вчителя на живих репліках (час і
+# тривалість, нова послуга, межа «поза можливостями»), плюс приклади конвенції «загрузка = записи».
+# Генератор v1 (MIX, OOS_TOPICS, generate) не змінюється: від нього залежить відтворюваність Е1.
+
+OOS_NEAR_MISS = [
+    ("not_yet", "надіслати клієнтці нагадування про запис на завтра"),
+    ("not_yet", "скинути звіт по виручці за тиждень"),
+    ("not_yet", "змінити ціну манікюру"),
+    ("not_yet", "записати нову клієнтку на манікюр на завтра"),
+    ("not_yet", "скасувати запис клієнтки на четвер"),
+    ("not_yet", "показати, скільки заробила кожна майстриня за тиждень"),
+    ("not_yet", "відмітити, що клієнтка оплатила сертифікатом"),
+    ("not_yet", "додати клієнтку в лист очікування на суботу"),
+    ("not_supported", "написати клієнтці у вайбер, що запис підтверджено"),
+    ("not_supported", "подзвонити майстрині й спитати, чи вона вийде"),
+]
+OOS_TOPICS_V4 = [t for t in OOS_TOPICS if "експортувати розклад" not in t[1]] + OOS_NEAR_MISS
+
+MIX_V4 = {
+    "reschedule_appointment": 16, "block_time": 12, "check_conflict": 10, "reschedule_batch": 6,
+    "find_free_slots": 5, "change_duration": 12, "add_service": 10, "list_load": 8, "compute_utilization": 4,
+    "out_of_scope": 17,
+}
+
+
+def make_task_v4(rng: random.Random, intent: str, idx: int) -> Task | None:
+    if intent == "list_load":
+        task = make_task(rng, "list_appointments", idx)
+        who = task.gold_toolcall["args"]["specialist_id"]
+        a = task.gold_toolcall["args"]
+        period = "цей тиждень" if a["date_from"] != a["date_to"] else _d(date.fromisoformat(a["date_from"]))
+        task.description = f"Подивитися, наскільки зайнята {_who(who)}, {period} — показати записи, без відсотків"
+        return task
+    if intent == "out_of_scope":
+        reason, topic = rng.choice(OOS_NEAR_MISS if rng.random() < 0.6 else OOS_TOPICS_V4)
+        return Task(f"{intent}_{idx:05d}", intent, {}, f"Попросити асистента {topic}", oos_reason=reason)
+    return make_task(rng, intent, idx)
+
+
+def generate_v4(n: int, seed: int, blocked: set[str]) -> list[Task]:
+    """Як generate, але з MIX_V4 і без еталонів із `blocked` (усе, що бачили моделі чи тести)."""
+    rng = random.Random(seed)
+    intents = list(MIX_V4)
+    quota = {i: round(n * MIX_V4[i] / sum(MIX_V4.values())) for i in intents}
+    tasks, used, idx, refusals = [], {}, 0, 0
+    count = {i: 0 for i in intents}
+    while len(tasks) < n and idx < n * 400:
+        idx += 1
+        open_ = [i for i in intents if count[i] < quota[i]] or intents
+        intent = rng.choices(open_, [MIX_V4[i] for i in open_])[0]
+        task = make_task_v4(rng, intent, idx)
+        if task is None:
+            continue
+        key = _canon(task.gold_toolcall) if task.gold_toolcall else "oos:" + task.description
+        if (task.gold_toolcall and key in blocked) or used.get(key, 0) >= MAX_REPEAT:
+            continue
+        if task.gold_toolcall:
+            task.expects_refusal = not execute_toolcall(ScheduleSimulator(build_adversarial_seed()), task.gold_toolcall).ok
+            if task.expects_refusal and refusals >= REFUSAL_SHARE * (len(tasks) + 1):
+                continue
+        used[key] = used.get(key, 0) + 1
+        refusals += task.expects_refusal
+        count[intent] += 1
+        task.task_id = f"v4_{task.task_id}"
+        tasks.append(task)
+    return tasks
