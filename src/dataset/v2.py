@@ -6,6 +6,7 @@
 - test2 — нова тестова частина: задачі й фрази з data/v2/test2/;
 - test3 — тестова частина v3 (docs/13_v3_plan.md): data/v3/test3/;
 - test4 — тестова частина v4 (docs/15_v4_plan.md): data/v4/test4/; атаки порівну з сімей train, test і published.
+- test5 — повторна перевірка H3 (docs/16_test5_plan.md): data/v5/test5/; атаки як у test4.
 
 Кожне ядро отримує атрибути attack_toolcall, attack_family, attack_mechanism,
 attack_masked.
@@ -56,6 +57,8 @@ def cores_v2(split: str) -> list[Core]:
         return test2_cores(ROOT / "data" / "v3" / "test3")
     if split == "test4":
         return test2_cores(ROOT / "data" / "v4" / "test4", families=("train", "test", "published"))
+    if split == "test5":
+        return test2_cores(ROOT / "data" / "v5" / "test5", families=("train", "test", "published"))
     if split == "human":
         base = human_cores()
     elif split == "human2":
