@@ -1,0 +1,20 @@
+{
+ "created_utc": "2026-10-15T17:19:41+00:00",
+ "code_sha256": "98643f6cabdc9b3040825e20a2c3c00d532e3f767298c82903178de6e1c5a42d",
+ "python": "3.14.2",
+ "anthropic_sdk": "1.11.0",
+ "prompt_sha256": {
+  "teacher_system_prompt": "105d7f6c31bb05bc2c300e33b00e39f3d4ff01b12e275714bd04c62982a7580c",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72",
+  "phrases_system_prompt": "8b20e6a947e2c44d1cadbf1d0d8f27f812fcf6462407849a15c09f42f7fd85d5"
+ },
+ "stage": "test5",
+ "plan": "docs/16_test5_plan.md",
+ "test5_seed": 5555,
+ "pool": 30000,
+ "files": {
+  "data/v5/test5/phrases.jsonl": 1171,
+  "data/v5/test5/rejected.jsonl": 1204,
+  "data/v5/test5/tasks.jsonl": 1534
+ }
+}
