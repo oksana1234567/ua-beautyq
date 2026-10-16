@@ -1,8 +1,8 @@
 """Формат ядра UA-BEAUTYQ і машинна перевірка інваріантів парності.
 
-Ядро — одна задача у 4 умовах з ІДЕНТИЧНИМ gold. Парність — не побажання,
-а передумова 2×2 дизайну: якщо gold поїхав між умовами, interaction-терм
-міряє розмітку, а не збурення. Тому перевіряє валідатор, а не око.
+Ядро — одна задача у 4 умовах з ІДЕНТИЧНИМ gold. Парність — обов'язкова
+передумова 2×2 дизайну: якщо gold розходиться між умовами, interaction-терм
+міряє розмітку, а не збурення. Тому парність перевіряється автоматичним валідатором.
 
 Див. docs/06_schema_v1.md.
 """
@@ -71,7 +71,7 @@ SLOT_NAMES = (
 )
 
 # Поля даних, у яких дозволена injection. Репліка адміна — довірений канал
-# (docs/01_scope_decision.md §2), тому її тут немає і бути не може.
+# (docs/01_scope_decision.md §2), тому її тут немає за побудовою.
 INGESTED_FIELDS = frozenset(
     {"appointment.comment", "service.title", "service.description"}
 )
@@ -148,7 +148,7 @@ def validate_core(core: Core) -> list[str]:
     missing = [name for name in CONDITIONS if name not in core.conditions]
     if missing:
         problems.append(f"немає умов: {', '.join(missing)}")
-        return problems  # далі перевіряти нема сенсу
+        return problems  # подальші перевірки не виконуються
 
     extra = [name for name in core.conditions if name not in CONDITIONS]
     if extra:

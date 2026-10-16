@@ -41,7 +41,7 @@ def is_active(appointment: Appointment) -> bool:
     """Активним є будь-який запис, КРІМ CANCELLED.
 
     Те саме правило застосовується і в перевірці конфлікту, і в генерації
-    слотів. У Book-it розбіжність між цими двома місцями давала баг «слот
+    слотів. У Book-it розбіжність між цими двома місцями призводила до помилки «слот
     показано вільним, але POST відхиляє» — тому тут воно одне.
     """
     return appointment.status != AppointmentStatus.CANCELLED
@@ -104,7 +104,7 @@ def effective_break(
     """Перерва дня: тижневий патерн або CUSTOM_HOURS-виняток.
 
     CUSTOM_HOURS трактується як ДОДАТКОВА перерва, що перекриває перерву
-    тижневого патерну — портоване рішення Book-it, не наша вигадка.
+    тижневого патерну — рішення портовано з Book-it.
     """
     exc = state.exception_for(specialist_id, on_date)
     if exc and exc.exception_type == ExceptionType.CUSTOM_HOURS:

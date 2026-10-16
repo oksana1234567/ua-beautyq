@@ -305,7 +305,7 @@ class ScheduleSimulator:
             return WorldEffect.failure(tool, "end_at має бути пізніше за start_at")
 
         # Та сама валідація, що й у решти WRITE: блокування поза робочими
-        # годинами або в день відпустки безглузде — цей час і так недоступний,
+        # годинами або в день відпустки не має сенсу — цей час і так недоступний,
         # а запис про нього забруднив би utilization.
         invalid = self._validate_slot(specialist_id, start_at, end_at)
         if invalid:

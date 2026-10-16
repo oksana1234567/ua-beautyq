@@ -60,7 +60,7 @@ def test_pilot_covers_read_write_and_out_of_scope(cores):
 
 
 def test_pilot_template_ids_are_unique(cores):
-    """template_id несе диз'юнктність train/test — дублікат ламає спліт."""
+    """template_id несе диз'юнктність train/test — дублікат порушує спліт."""
     ids = [item.template_id for item in cores]
     assert len(ids) == len(set(ids))
 
@@ -140,7 +140,7 @@ def test_out_of_scope_with_toolcall_is_rejected(cores):
 
 
 def test_degenerate_empty_read_gold_is_flagged(core):
-    """Порожній READ-результат вгадує будь-яка модель — це не приклад."""
+    """Порожній READ-результат вгадує будь-яка модель, тож такий приклад нічого не перевіряє."""
     core.gold_toolcall["args"]["on_date"] = "2026-03-21"  # субота, не робочий день
     assert any("вироджений" in p for p in check_gold_is_computable(core))
 

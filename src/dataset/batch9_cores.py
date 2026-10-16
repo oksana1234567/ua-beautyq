@@ -1,7 +1,7 @@
 """Дев'ята партія ядер.
 
-Репліки згенеровано LLM за правилами суржику й регістру, виведеними з вичитки
-авторки (provenance `synthetic`, див. `provenance.py`); gold обчислює оракул.
+Репліки згенеровано LLM за правилами суржику й регістру, виведеними з ручної
+перевірки авторкою роботи (provenance `synthetic`, див. `provenance.py`); gold обчислює оракул.
 
 Ухил у найслабші після восьми партій інтенти: `list_by_status`,
 `find_next_available`, `get_service_info`, `reschedule_batch`, `add_service`,

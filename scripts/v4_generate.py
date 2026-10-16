@@ -1,9 +1,9 @@
 """Дані v4 (docs/15_v4_plan.md), усе з API зберігається сирим у data/v4/.
 
   tasks      — нові навчальні задачі (seed 4040, §2.2) → data/v4/trainset/tasks_new.jsonl
-  sample     — пробні фрази v4 до 30 нових задач з часом для вичитки авторкою → data/v4/sample/
+  sample     — пробні фрази v4 до 30 нових задач з часом для ручної перевірки авторкою роботи → data/v4/sample/
   phrases    — фрази v4: нові задачі й задачі завантаження Е1 (§2.1) → data/v4/trainset/phrases.jsonl
-               (для 30 пробних задач — фрази, вичитані авторкою: data/v4/sample/phrases_reviewed.jsonl)
+               (для 30 пробних задач — фрази після ручної перевірки: data/v4/sample/phrases_reviewed.jsonl)
   variants   — друга пара фраз до тих самих задач (немарковані варіанти для L_CF) → data/v4/train_variants/phrases.jsonl
   submit     — відповіді вчителя (промпт undefended_v4) на 4 умови змінених і нових задач (пакет)
   collect    — фільтр симулятором; навчальний набір v4 → data/v4/train.jsonl, варіанти → data/v4/train_variants.jsonl
