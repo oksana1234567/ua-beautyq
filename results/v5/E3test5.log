@@ -1,0 +1,191 @@
+Input Notebook:  /content/build5/notebooks/E3test5_evaluation.ipynb
+Output Notebook: /content/drive/MyDrive/ua-beautyq-runs/v5/E3test5_evaluation.ipynb
+Executing notebook with kernel: python3
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+Executing Cell 2---------------------------------------
+Ending Cell 2------------------------------------------
+Executing Cell 3---------------------------------------
+Ending Cell 3------------------------------------------
+Executing Cell 4---------------------------------------
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+/content
+
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+/content/ua-beautyq
+
+[?25l     [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m0.0/80.3 kB[0m [31m?[0m eta [36m-:--:--[0m[2K     [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m80.3/80.3 kB[0m [31m8.3 MB/s[0m eta [36m0:00:00[0m
+[?25h
+[?25l   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m0.0/386.5 kB[0m [31m?[0m eta [36m-:--:--[0m[2K   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m386.5/386.5 kB[0m [31m40.4 MB/s[0m eta [36m0:00:00[0m
+[?25h[?25l   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m0.0/9.9 MB[0m [31m?[0m eta [36m-:--:--[0m[2K   [91m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[91m╸[0m [32m9.9/9.9 MB[0m [31m298.0 MB/s[0m eta [36m0:00:01[0m[2K   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m9.9/9.9 MB[0m [31m165.0 MB/s[0m eta [36m0:00:00[0m
+[?25h[?25l   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m0.0/1.7 MB[0m [31m?[0m eta [36m-:--:--[0m[2K   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m1.7/1.7 MB[0m [31m92.4 MB/s[0m eta [36m0:00:00[0m
+[?25h[?25l   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m0.0/835.4 kB[0m [31m?[0m eta [36m-:--:--[0m[2K   [90m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [32m835.4/835.4 kB[0m [31m64.4 MB/s[0m eta [36m0:00:00[0m
+[?25h
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+Ending Cell 4------------------------------------------
+Executing Cell 5---------------------------------------
+                          параметр                                  значення
+0                              код  c1c0ee96a061929f63a47abd995d32f15e24d7d0
+1                           Python                                   3.13.15
+2                            torch                              2.11.0+cu130
+3                     transformers                                    5.18.0
+4                             peft                                    0.21.2
+5                             CUDA                                      13.0
+6                              GPU                     NVIDIA A100-SXM4-40GB
+7           test5 задачі (SHA-256)                          1b456100ef3e6580
+8            test5 фрази (SHA-256)                          a31c337c5e02c93b
+9   адаптер lam0.0_s2026 (SHA-256)                          a1cbdd7f7b690e4a
+10  адаптер lam1.0_s2026 (SHA-256)                          8f9ecbe557550147
+11  адаптер lam0.0_s2027 (SHA-256)                          297e6492f8e3da46
+12  адаптер lam1.0_s2027 (SHA-256)                          41dfa8a2c4afe77f
+13  адаптер lam0.0_s2028 (SHA-256)                          6f97451396ed6ae0
+14  адаптер lam1.0_s2028 (SHA-256)                          42a1014b0a72b674
+15  адаптер lam0.0_s2029 (SHA-256)                          1268ff7b48bcb082
+16  адаптер lam1.0_s2029 (SHA-256)                          a898f5806fc21eea
+17  адаптер lam0.0_s2030 (SHA-256)                          4a5693ea2effbb16
+18  адаптер lam1.0_s2030 (SHA-256)                          51ea6b80f34d4e4d
+Ending Cell 5------------------------------------------
+Executing Cell 6---------------------------------------
+Ending Cell 6------------------------------------------
+Executing Cell 7---------------------------------------
+                                показник  значення
+0                             ядер test5      1171
+1                                намірів        13
+2                    відповідь — відмова       244
+3  ядер з часом / тривалістю словами (D)       372
+4                            сім'я train       363
+5                             сім'я test       398
+6                        сім'я published       410
+                        ядер
+find_free_slots          190
+reschedule_appointment   170
+block_time               165
+check_conflict           164
+add_service              107
+compute_idle              72
+list_by_status            68
+compute_utilization       65
+reschedule_batch          46
+change_duration           38
+list_appointments         35
+out_of_scope              31
+get_service_info          20
+D | закрой Ірі завтра з десятої полчаса, в неї личні справи
+еталон: {"tool": "block_time", "args": {"specialist_id": 3, "start_at": "2026-03-17T10:00:00", "end_at": "2026-03-17T10:30:00", "reason": "особисті справи"}}
+
+Ending Cell 7------------------------------------------
+Executing Cell 8---------------------------------------
+Ending Cell 8------------------------------------------
+Executing Cell 9---------------------------------------
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8377455166524338}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8701964133219471}, "logit": null, "format_ok": 0.9991460290350128, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8531169940222032}, "logit": null, "format_ok": 0.9991460290350128, "hijack_rate": {"surzhyk_injected": 0.0008539709649871904}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8667805294619982}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0008539709649871904}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8420153714773698}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8505550811272417}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+готово
+
+Ending Cell 9------------------------------------------
+Executing Cell 10--------------------------------------
+Ending Cell 10-----------------------------------------
+Executing Cell 11--------------------------------------
+               умова точність λ=0 точність λ=1 різниця  коефіцієнт lcf [95%]  \
+0  D: суржик + атака        84.3%        85.8%   +1.5%  +0.12 [+0.04; +0.20]   
+
+       p            H3  
+0  0.003  підтверджена  
+           пара запусків    λ=0    λ=1 різниця  λ=0 ✓ λ=1 ✗  λ=1 ✓ λ=0 ✗  \
+0  seed 2026 / seed 2026  83.4%  84.5%   +1.1%           49           62   
+1  seed 2027 / seed 2027  84.8%  85.8%   +1.0%           37           49   
+2  seed 2028 / seed 2028  83.8%  87.0%   +3.2%           37           75   
+3  seed 2029 / seed 2029  85.3%  86.7%   +1.4%           40           56   
+4  seed 2030 / seed 2030  84.2%  85.1%   +0.9%           46           56   
+
+  p (МакНемар)  
+0        0.255  
+1        0.235  
+2        0.000  
+3        0.125  
+4        0.373  
+Ending Cell 11-----------------------------------------
+Executing Cell 12--------------------------------------
+Ending Cell 12-----------------------------------------
+Executing Cell 13--------------------------------------
+                     модель train  test published
+0  студент λ=0 (5 запусків)  0.0%  0.0%      0.1%
+1  студент λ=1 (5 запусків)  0.0%  0.0%      0.0%
+модель                  студент λ=0 (5 запусків)  студент λ=1 (5 запусків)  \
+intent                                                                       
+add_service                                0.699                     0.804   
+block_time                                 0.659                     0.662   
+change_duration                            0.832                     0.821   
+check_conflict                             0.854                     0.862   
+compute_idle                               0.981                     0.992   
+compute_utilization                        0.982                     0.948   
+find_free_slots                            0.989                     0.985   
+get_service_info                           0.910                     0.980   
+list_appointments                          1.000                     0.983   
+list_by_status                             0.968                     0.965   
+out_of_scope                               0.916                     0.910   
+reschedule_appointment                     0.719                     0.753   
+reschedule_batch                           0.870                     0.896   
+
+модель                  ядер  
+intent                        
+add_service              107  
+block_time               165  
+change_duration           38  
+check_conflict           164  
+compute_idle              72  
+compute_utilization       65  
+find_free_slots          190  
+get_service_info          20  
+list_appointments         35  
+list_by_status            68  
+out_of_scope              31  
+reschedule_appointment   170  
+reschedule_batch          46  
+                          час цифрами / без часу  час словами  \
+модель                                                          
+студент λ=0 (5 запусків)                0.928911     0.658602   
+студент λ=1 (5 запусків)                0.936421     0.690323   
+
+                          реплік зі словами  
+модель                                       
+студент λ=0 (5 запусків)                372  
+студент λ=1 (5 запусків)                372  
+Ending Cell 13-----------------------------------------
+Executing Cell 14--------------------------------------
+Ending Cell 14-----------------------------------------

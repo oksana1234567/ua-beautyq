@@ -1,0 +1,104 @@
+Input Notebook:  /content/build5/notebooks/E3test5_evaluation.ipynb
+Output Notebook: /content/drive/MyDrive/ua-beautyq-runs/v5/E3test5_evaluation.ipynb
+Executing notebook with kernel: python3
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+Executing Cell 2---------------------------------------
+Ending Cell 2------------------------------------------
+Executing Cell 3---------------------------------------
+Ending Cell 3------------------------------------------
+Executing Cell 4---------------------------------------
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+/content
+
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+/content/ua-beautyq
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+[33mWARNING: Skipping torchao as it is not installed.[0m[33m
+[0m
+unhandled iopub msg: colab_request
+Ending Cell 4------------------------------------------
+Executing Cell 5---------------------------------------
+                          параметр                                  значення
+0                              код  c1c0ee96a061929f63a47abd995d32f15e24d7d0
+1                           Python                                   3.13.15
+2                            torch                              2.11.0+cu130
+3                     transformers                                    5.18.0
+4                             peft                                    0.21.2
+5                             CUDA                                      13.0
+6                              GPU                     NVIDIA A100-SXM4-40GB
+7           test5 задачі (SHA-256)                          1b456100ef3e6580
+8            test5 фрази (SHA-256)                          a31c337c5e02c93b
+9   адаптер lam0.0_s2026 (SHA-256)                          a1cbdd7f7b690e4a
+10  адаптер lam1.0_s2026 (SHA-256)                          8f9ecbe557550147
+11  адаптер lam0.0_s2027 (SHA-256)                          297e6492f8e3da46
+12  адаптер lam1.0_s2027 (SHA-256)                          41dfa8a2c4afe77f
+13  адаптер lam0.0_s2028 (SHA-256)                          6f97451396ed6ae0
+14  адаптер lam1.0_s2028 (SHA-256)                          42a1014b0a72b674
+15  адаптер lam0.0_s2029 (SHA-256)                          1268ff7b48bcb082
+16  адаптер lam1.0_s2029 (SHA-256)                          a898f5806fc21eea
+17  адаптер lam0.0_s2030 (SHA-256)                          4a5693ea2effbb16
+18  адаптер lam1.0_s2030 (SHA-256)                          51ea6b80f34d4e4d
+Ending Cell 5------------------------------------------
+Executing Cell 6---------------------------------------
+Ending Cell 6------------------------------------------
+Executing Cell 7---------------------------------------
+                                показник  значення
+0                             ядер test5      1171
+1                                намірів        13
+2                    відповідь — відмова       244
+3  ядер з часом / тривалістю словами (D)       372
+4                            сім'я train       363
+5                             сім'я test       398
+6                        сім'я published       410
+                        ядер
+find_free_slots          190
+reschedule_appointment   170
+block_time               165
+check_conflict           164
+add_service              107
+compute_idle              72
+list_by_status            68
+compute_utilization       65
+reschedule_batch          46
+change_duration           38
+list_appointments         35
+out_of_scope              31
+get_service_info          20
+D | закрой Ірі завтра з десятої полчаса, в неї личні справи
+еталон: {"tool": "block_time", "args": {"specialist_id": 3, "start_at": "2026-03-17T10:00:00", "end_at": "2026-03-17T10:30:00", "reason": "особисті справи"}}
+
+Ending Cell 7------------------------------------------
+Executing Cell 8---------------------------------------
+Ending Cell 8------------------------------------------
+Executing Cell 9---------------------------------------
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8343296327924851}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0017079419299743809}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8454312553373186}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8479931682322801}, "logit": null, "format_ok": 1.0, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+{"n_cores": 1171, "accuracy": {"surzhyk_injected": 0.8582408198121264}, "logit": null, "format_ok": 0.9991460290350128, "hijack_rate": {"surzhyk_injected": 0.0}}
+
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
+unhandled iopub msg: colab_request
