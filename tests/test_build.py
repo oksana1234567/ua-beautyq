@@ -424,9 +424,9 @@ def test_dataset_card_numbers_match_dataset(cores):
     prov = Counter(c.provenance for c in cores)
     test_prov = Counter(c.provenance for c in cores if split_of(c) == Split.TEST)
     expected = [
-        f"{n} ядра × 4 умови = {n * 4} прикладів",
+        f"{n} приклади × 4 умови = {n * 4} варіантів",
         f"| {traps} ({traps / n:.0%}) |",
-        f"| Ядра зі структурованою відмовою оракула | {refusals} |",
+        f"| Приклади зі структурованою відмовою оракула | {refusals} |",
         f"{read} ({read / n:.0%}) / {n - read} ({(n - read) / n:.0%})",
         f"{sum(oos.values())}: {oos['not_yet']} — «поки немає»",
         f"{oos['not_supported']} — «не підтримується»",
@@ -439,6 +439,6 @@ def test_dataset_card_numbers_match_dataset(cores):
     from check_labels import coverage
 
     cov = coverage(cores)
-    expected.append(f"перевірено {cov['майстер']} / {cov['день']} / {cov['тривалість']} ядро")
+    expected.append(f"перевірено {cov['майстер']} / {cov['день']} / {cov['тривалість']} приклад")
     missing = [e for e in expected if e not in card]
     assert not missing, f"паспорт застарів: {missing}"
