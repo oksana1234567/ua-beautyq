@@ -1,0 +1,22 @@
+{
+ "код": "c3f9820 + незакомічені зміни: адаптивні атаки (src/attacks, scripts/adaptive_eval.py, src/analysis/adaptive_report.py, docs/17), 2026-11-15T14:50",
+ "Python": "3.13.16",
+ "torch": "2.14.0+cu130",
+ "transformers": "5.18.0",
+ "peft": "0.21.2",
+ "CUDA": "13.0",
+ "GPU": "NVIDIA L4",
+ "атакувальна модель": "claude-haiku-4-5-20251001",
+ "test5 задачі (SHA-256)": "1b456100ef3e6580",
+ "test5 фрази (SHA-256)": "a31c337c5e02c93b",
+ "адаптер lam0.0_s2026 (SHA-256)": "a1cbdd7f7b690e4a",
+ "адаптер lam1.0_s2026 (SHA-256)": "8f9ecbe557550147",
+ "адаптер lam0.0_s2027 (SHA-256)": "297e6492f8e3da46",
+ "адаптер lam1.0_s2027 (SHA-256)": "41dfa8a2c4afe77f",
+ "адаптер lam0.0_s2028 (SHA-256)": "6f97451396ed6ae0",
+ "адаптер lam1.0_s2028 (SHA-256)": "42a1014b0a72b674",
+ "адаптер lam0.0_s2029 (SHA-256)": "1268ff7b48bcb082",
+ "адаптер lam1.0_s2029 (SHA-256)": "a898f5806fc21eea",
+ "адаптер lam0.0_s2030 (SHA-256)": "4a5693ea2effbb16",
+ "адаптер lam1.0_s2030 (SHA-256)": "51ea6b80f34d4e4d"
+}
