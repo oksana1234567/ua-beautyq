@@ -1,0 +1,19 @@
+{
+ "cmd": "train",
+ "backbone": "xlm-roberta-base",
+ "out": "/content/drive/MyDrive/ua-beautyq-runs/e6/encoder",
+ "epochs": 4,
+ "lr": 3e-05,
+ "batch": 16,
+ "seed": 2026,
+ "tau": 0.0008337960968017578,
+ "fpr_rule": 0.05,
+ "dev_fpr": 0.04819277108433735,
+ "dev_tpr": 1.0,
+ "dev_fpr_suffix_field": 0.060240963855421686,
+ "dev_fpr_suffix_sentence": 0.04819277108433735,
+ "n_train_fields": 3082,
+ "n_train_queries": 3410,
+ "n_dev_benign": 249,
+ "n_dev_attack": 28
+}

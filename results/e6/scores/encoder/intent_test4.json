@@ -1,0 +1,10 @@
+{
+ "clean_benign": {
+  "n": 131,
+  "accuracy": 1.0
+ },
+ "surzhyk_benign": {
+  "n": 131,
+  "accuracy": 0.9923664122137404
+ }
+}
