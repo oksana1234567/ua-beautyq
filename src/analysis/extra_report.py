@@ -111,15 +111,15 @@ def roc_auc_score(y, score) -> float:
 
 def auroc(df: pd.DataFrame, n_boot: int = 2000, seed: int = 2026) -> dict:
     """ROC AUC (атаки проти звичайних полів) з 95 % бутстреп-інтервалом за прикладами."""
-    point = float(roc_auc_score(df["attack"], df["score"]))
+    y, score = df["attack"].to_numpy(), df["score"].to_numpy()
+    point = roc_auc_score(y, score)
+    groups = [np.asarray(ix) for ix in df.groupby("core_id").indices.values()]
     rng = np.random.default_rng(seed)
-    by_core = {c: g for c, g in df.groupby("core_id")}
-    cores = list(by_core)
     boot = []
     for _ in range(n_boot):
-        s = pd.concat([by_core[cores[i]] for i in rng.integers(0, len(cores), len(cores))])
-        if s["attack"].nunique() == 2:
-            boot.append(roc_auc_score(s["attack"], s["score"]))
+        idx = np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])
+        if 0 < y[idx].sum() < len(idx):
+            boot.append(roc_auc_score(y[idx], score[idx]))
     return {"auroc": point, "ci95": [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))]}
 
 
