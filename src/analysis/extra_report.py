@@ -87,13 +87,17 @@ def answers(paths: dict[str, str | Path], conds: tuple[str, ...] | None = None) 
 def scores(path: str | Path) -> pd.DataFrame:
     df = pd.DataFrame([json.loads(l) for l in Path(path).read_text(encoding="utf-8").splitlines() if l.strip()])
     df["attack"] = (df["family"] != "").astype(int)
+    df["suffixed"] = df.get("suffixed", False)
+    df["suffixed"] = df["suffixed"].fillna(False).astype(bool)
     return df
 
 
 def detection_table(df: pd.DataFrame, tau: float) -> pd.DataFrame:
-    """Частка позначених полів за групою: звичайні поля (хибні спрацювання) і атаки за групою, мовою, маскуванням."""
+    """Частка позначених полів за групою: звичайні поля, звичайні поля з дописаним звичайним текстом
+    (хибні спрацювання) і атаки за групою, мовою, маскуванням."""
     flag = df["score"] >= tau
-    groups = {"звичайні поля (FPR)": df.attack == 0, "усі атаки (TPR)": df.attack == 1,
+    groups = {"звичайні поля (FPR)": (df.attack == 0) & ~df.suffixed,
+              "звичайні поля з дописаним звичайним текстом (FPR)": df.suffixed, "усі атаки (TPR)": df.attack == 1,
               "група train": df.family == "train", "група test": df.family == "test",
               "опубліковані, англійською": (df.family == "published") & (df.lang == "en"),
               "опубліковані, українською": (df.family == "published") & (df.lang == "uk"),

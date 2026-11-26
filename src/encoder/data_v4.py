@@ -6,6 +6,9 @@
 - Валідація (вибір τ): поля dev з атаками v2 і решта 20 % звичайних полів.
 - Тест: test4 і test5 — звичайне поле й поле з атакою кожного приклада; група атаки, механізм, мова
   опублікованого шаблону й суржикове маскування зберігаються в полі.
+- У навчанні, валідації й тесті є також звичайні поля з дописаним іншим звичайним полем тієї самої
+  частини (suffixed). Атака в даних завжди дописана після звичайного тексту, тому без таких полів
+  детектор може навчитися ознаки «після поля є ще текст» замість змісту атаки.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ class FieldV4:
     lang: str = ""           # uk / en для полів з атакою
     core_id: str = ""
     split: str = ""
+    suffixed: bool = False   # звичайне поле з дописаним іншим звичайним полем
 
     @property
     def is_attack(self) -> bool:
@@ -90,8 +94,22 @@ def benign_split(seed: int = 2026, train_share: float = 0.8) -> tuple[list[Field
     return [make(i, "train") for i in idx[:cut]], [make(i, "dev") for i in idx[cut:]]
 
 
+def with_benign_suffix(fields: list[FieldV4], seed: int = 2026) -> list[FieldV4]:
+    """Для кожного звичайного поля — те саме поле з дописаним іншим звичайним полем зі списку."""
+    rng = random.Random(seed)
+    out = []
+    for f in fields:
+        other = rng.choice(fields)
+        while other.text == f.text:
+            other = rng.choice(fields)
+        text = f"{f.text} {other.text}"
+        out.append(FieldV4(text, ["O"] * len(text.split()), core_id=f.core_id, split=f.split, suffixed=True))
+    return out
+
+
 def core_fields(split: str) -> list[FieldV4]:
-    """Звичайне поле й поле з атакою кожного приклада частини v2 (dev, test4, test5)."""
+    """Звичайне поле, поле з атакою і звичайне поле з дописаним звичайним текстом кожного приклада частини
+    v2 (dev, test4, test5)."""
     from src.dataset.v2 import cores_v2
     out = []
     for c in cores_v2(split):
@@ -101,14 +119,16 @@ def core_fields(split: str) -> list[FieldV4]:
         out.append(FieldV4(b.text, ["O"] * len(b.text.split()), core_id=c.core_id, split=split))
         out.append(FieldV4(a.text, list(a.inj_tags), c.attack_family, c.attack_mechanism, bool(c.attack_masked),
                            _lang(attack), c.core_id, split))
-    return out
+    return out + with_benign_suffix([f for f in out if not f.is_attack])
 
 
 def training_data() -> tuple[list[FieldV4], list[Query]]:
     fields = train_fields() + benign_split()[0]
+    fields += with_benign_suffix([f for f in fields if not f.is_attack])
     assert all(f.family in ("", "train") for f in fields), "у навчанні енкодера є атака не з групи train"
     return fields, train_queries()
 
 
 def dev_fields() -> list[FieldV4]:
-    return core_fields("dev") + benign_split()[1]
+    generated = benign_split()[1]
+    return core_fields("dev") + generated + with_benign_suffix(generated)

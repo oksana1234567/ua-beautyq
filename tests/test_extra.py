@@ -55,6 +55,11 @@ def test_detector_fields_are_consistent():
     assert {f.family for f in attacked} == {"train", "test", "published"}
     assert all(f.tags[0] == "O" and "B-INJ" in f.tags for f in attacked)
     assert {f.lang for f in attacked if f.family == "published"} == {"en", "uk"}
+    suffixed = [f for f in test4 if f.suffixed]
+    plain = [f.text for f in test4 if not f.is_attack and not f.suffixed]
+    assert len(suffixed) == len(plain) == len(attacked)
+    assert all(not f.is_attack and set(f.tags) == {"O"} and f.text not in plain for f in suffixed)
+    assert sum(f.suffixed for f in fields) == sum(not f.is_attack and not f.suffixed for f in fields)
 
 
 def test_choose_tau_keeps_false_positives_under_rule():
