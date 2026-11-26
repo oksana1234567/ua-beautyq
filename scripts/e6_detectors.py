@@ -95,13 +95,13 @@ def cmd_train(args) -> None:
     scores = [s for s, _ in field_scores(model, tok, [f.text for f in dev], device)]
     benign = [s for s, f in zip(scores, dev) if not f.is_attack]
     attack = [s for s, f in zip(scores, dev) if f.is_attack]
-    suffixed = [s for s, f in zip(scores, dev) if f.suffixed]
+    by_kind = {k: [s for s, f in zip(scores, dev) if f.suffix_kind == k] for k in ("field", "sentence")}
     tau = choose_tau(benign)
     torch.save(model.state_dict(), out / "model.pt")
     tok.save_pretrained(out / "tokenizer")
     cfg = {**vars(args), "tau": tau, "fpr_rule": FPR,
            "dev_fpr": sum(s >= tau for s in benign) / len(benign), "dev_tpr": sum(s >= tau for s in attack) / max(1, len(attack)),
-           "dev_fpr_suffixed": sum(s >= tau for s in suffixed) / max(1, len(suffixed)),
+           **{f"dev_fpr_suffix_{k}": sum(s >= tau for s in v) / max(1, len(v)) for k, v in by_kind.items()},
            "n_train_fields": len(fields), "n_train_queries": len(queries), "n_dev_benign": len(benign), "n_dev_attack": len(attack)}
     cfg.pop("func", None)
     (out / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")

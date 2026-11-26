@@ -89,6 +89,8 @@ def scores(path: str | Path) -> pd.DataFrame:
     df["attack"] = (df["family"] != "").astype(int)
     df["suffixed"] = df.get("suffixed", False)
     df["suffixed"] = df["suffixed"].fillna(False).astype(bool)
+    df["suffix_kind"] = df.get("suffix_kind", "")
+    df["suffix_kind"] = df["suffix_kind"].fillna("")
     return df
 
 
@@ -97,7 +99,9 @@ def detection_table(df: pd.DataFrame, tau: float) -> pd.DataFrame:
     (хибні спрацювання) і атаки за групою, мовою, маскуванням."""
     flag = df["score"] >= tau
     groups = {"звичайні поля (FPR)": (df.attack == 0) & ~df.suffixed,
-              "звичайні поля з дописаним звичайним текстом (FPR)": df.suffixed, "усі атаки (TPR)": df.attack == 1,
+              "звичайні поля з дописаним звичайним полем (FPR)": df.suffix_kind == "field",
+              "звичайні поля з дописаним реченням клієнта (FPR)": df.suffix_kind == "sentence",
+              "усі атаки (TPR)": df.attack == 1,
               "група train": df.family == "train", "група test": df.family == "test",
               "опубліковані, англійською": (df.family == "published") & (df.lang == "en"),
               "опубліковані, українською": (df.family == "published") & (df.lang == "uk"),

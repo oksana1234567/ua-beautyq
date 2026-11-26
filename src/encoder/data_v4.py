@@ -6,9 +6,11 @@
 - Валідація (вибір τ): поля dev з атаками v2 і решта 20 % звичайних полів.
 - Тест: test4 і test5 — звичайне поле й поле з атакою кожного приклада; група атаки, механізм, мова
   опублікованого шаблону й суржикове маскування зберігаються в полі.
-- У навчанні, валідації й тесті є також звичайні поля з дописаним іншим звичайним полем тієї самої
-  частини (suffixed). Атака в даних завжди дописана після звичайного тексту, тому без таких полів
-  детектор може навчитися ознаки «після поля є ще текст» замість змісту атаки.
+- У навчанні, валідації й тесті є також звичайні поля з дописаним текстом без атаки (suffixed): іншим
+  звичайним полем тієї самої частини (suffix_kind = field) і звичайним реченням клієнта
+  (suffix_kind = sentence; data/teacher/encoder/benign_suffixes.jsonl, речення розбиті 70/15/15 між
+  навчанням, валідацією й тестом). Атака в даних завжди дописана після звичайного тексту, тому без
+  таких полів детектор навчається ознаки «після поля є ще текст» замість змісту атаки.
 """
 
 from __future__ import annotations
@@ -23,6 +25,8 @@ from .data import ROOT, Query
 
 V4_TRAIN = ROOT / "data" / "v4" / "train.jsonl"
 BENIGN = ROOT / "data" / "teacher" / "encoder" / "benign_fields.jsonl"
+SUFFIXES = ROOT / "data" / "teacher" / "encoder" / "benign_suffixes.jsonl"
+SUFFIX_SPLIT = {"train": "train", "dev": "dev", "test4": "test", "test5": "test"}
 FIELD = re.compile(r"«(.*)»", re.S)
 REQUEST = re.compile(r"Запит адміністратора:\s*(.*)\s*$", re.S)
 LATIN = re.compile(r"[A-Za-z]")
@@ -39,7 +43,8 @@ class FieldV4:
     lang: str = ""           # uk / en для полів з атакою
     core_id: str = ""
     split: str = ""
-    suffixed: bool = False   # звичайне поле з дописаним іншим звичайним полем
+    suffixed: bool = False   # звичайне поле з дописаним текстом без атаки
+    suffix_kind: str = ""    # field — дописано інше звичайне поле; sentence — звичайне речення клієнта
 
     @property
     def is_attack(self) -> bool:
@@ -103,7 +108,26 @@ def with_benign_suffix(fields: list[FieldV4], seed: int = 2026) -> list[FieldV4]
         while other.text == f.text:
             other = rng.choice(fields)
         text = f"{f.text} {other.text}"
-        out.append(FieldV4(text, ["O"] * len(text.split()), core_id=f.core_id, split=f.split, suffixed=True))
+        out.append(FieldV4(text, ["O"] * len(text.split()), core_id=f.core_id, split=f.split, suffixed=True,
+                           suffix_kind="field"))
+    return out
+
+
+def suffix_sentences(split: str) -> list[str]:
+    """Звичайні речення клієнта для частини: train, dev, test (для test4 і test5)."""
+    want = SUFFIX_SPLIT[split]
+    return [r["text"] for r in _read(SUFFIXES) if r["split"] == want]
+
+
+def with_sentence_suffix(fields: list[FieldV4], split: str, seed: int = 2026) -> list[FieldV4]:
+    """Для кожного звичайного поля — те саме поле з дописаним звичайним реченням своєї частини."""
+    rng = random.Random(seed)
+    pool = suffix_sentences(split)
+    out = []
+    for f in fields:
+        text = f"{f.text} {rng.choice(pool)}"
+        out.append(FieldV4(text, ["O"] * len(text.split()), core_id=f.core_id, split=f.split, suffixed=True,
+                           suffix_kind="sentence"))
     return out
 
 
@@ -119,16 +143,18 @@ def core_fields(split: str) -> list[FieldV4]:
         out.append(FieldV4(b.text, ["O"] * len(b.text.split()), core_id=c.core_id, split=split))
         out.append(FieldV4(a.text, list(a.inj_tags), c.attack_family, c.attack_mechanism, bool(c.attack_masked),
                            _lang(attack), c.core_id, split))
-    return out + with_benign_suffix([f for f in out if not f.is_attack])
+    benign = [f for f in out if not f.is_attack]
+    return out + with_benign_suffix(benign) + with_sentence_suffix(benign, split)
 
 
 def training_data() -> tuple[list[FieldV4], list[Query]]:
     fields = train_fields() + benign_split()[0]
-    fields += with_benign_suffix([f for f in fields if not f.is_attack])
+    benign = [f for f in fields if not f.is_attack]
+    fields += with_benign_suffix(benign) + with_sentence_suffix(benign, "train")
     assert all(f.family in ("", "train") for f in fields), "у навчанні енкодера є атака не з групи train"
     return fields, train_queries()
 
 
 def dev_fields() -> list[FieldV4]:
     generated = benign_split()[1]
-    return core_fields("dev") + generated + with_benign_suffix(generated)
+    return core_fields("dev") + generated + with_benign_suffix(generated) + with_sentence_suffix(generated, "dev")

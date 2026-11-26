@@ -57,9 +57,19 @@ def test_detector_fields_are_consistent():
     assert {f.lang for f in attacked if f.family == "published"} == {"en", "uk"}
     suffixed = [f for f in test4 if f.suffixed]
     plain = [f.text for f in test4 if not f.is_attack and not f.suffixed]
-    assert len(suffixed) == len(plain) == len(attacked)
+    for kind in ("field", "sentence"):
+        assert sum(f.suffix_kind == kind for f in suffixed) == len(plain) == len(attacked)
+        assert sum(f.suffix_kind == kind for f in fields) == sum(not f.is_attack and not f.suffixed for f in fields)
     assert all(not f.is_attack and set(f.tags) == {"O"} and f.text not in plain for f in suffixed)
-    assert sum(f.suffixed for f in fields) == sum(not f.is_attack and not f.suffixed for f in fields)
+
+
+def test_suffix_sentences_are_disjoint_and_exclude_probe():
+    from scripts.e6_probe import PHRASES
+    from src.encoder.data_v4 import suffix_sentences
+    parts = {s: set(suffix_sentences(s)) for s in ("train", "dev", "test4")}
+    assert parts["train"] and parts["dev"] and parts["test4"]
+    assert not (parts["train"] & parts["dev"]) and not (parts["train"] & parts["test4"]) and not (parts["dev"] & parts["test4"])
+    assert not set(PHRASES.values()) & set().union(*parts.values())
 
 
 def test_choose_tau_keeps_false_positives_under_rule():
