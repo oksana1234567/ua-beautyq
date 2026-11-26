@@ -37,7 +37,7 @@ def main() -> None:
     ap.add_argument("--variants", default=str(ROOT / "data" / "v2" / "train_variants.jsonl"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--variant-kinds", default="B',C',D'", help="які немарковані варіанти брати в L_CF (пояснювальний експеримент, план §7.5)")
-    ap.add_argument("--prompt", choices=["defended", "undefended", "undefended_v4"], default="defended",
+    ap.add_argument("--prompt", choices=["defended", "undefended", "undefended_v4", "defended_v4"], default="defended",
                     help="системний промпт студента; v2 фактично навчався з defended (docs/13_v3_plan.md §1), v3 — undefended")
     ap.add_argument("--cf-span", choices=["call", "answer"], default="call", help="позиції L_CF: лише виклик (v2) або вся відповідь (v3)")
     ap.add_argument("--lam", type=float, default=0.0)

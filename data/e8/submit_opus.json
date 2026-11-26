@@ -1,0 +1,9 @@
+{
+ "batch_id": "msgbatch_01UKhSv5PTSw5Du9HKQAmBoh",
+ "teacher": "opus",
+ "n_requests": 4976,
+ "prompt_sha256": {
+  "teacher_system_prompt_v4": "d811b9a51f61439d16cde96704f578b134557aa4d03700e73df12cf009424d11",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72"
+ }
+}

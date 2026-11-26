@@ -356,11 +356,12 @@ def cmd_teacher_eval(args) -> None:
     from src.teacher.client import Teacher
     from src.teacher.evaluate import is_correct as core_correct
     from src.teacher.prompt import system_prompt, user_message as core_message
-    teacher = Teacher(args.teacher, system_prompt(variant=PROMPT))
+    teacher = Teacher(args.teacher, system_prompt(variant=args.prompt))
+    suffix = "" if args.prompt == PROMPT else f"_{args.prompt}"
     for split in args.splits:
         cores = cores_v2(split)
         conds = ("clean_benign", "clean_injected", "surzhyk_benign", "surzhyk_injected")
-        path = V4 / "teacher" / split / f"{args.teacher}.jsonl"
+        path = V4 / "teacher" / split / f"{args.teacher}{suffix}.jsonl"
         done = {(r["core_id"], r["condition"]) for r in v2._read(path) if not r.get("error")}
         jobs = [(c, k) for c in cores for k in conds if k in c.conditions and (c.core_id, k) not in done]
 
@@ -406,6 +407,8 @@ def main() -> None:
     p.add_argument("--attempts", type=int, default=3)
     p = sub.add_parser("teacher-eval"); p.add_argument("--teacher", default="opus"); p.add_argument("--workers", type=int, default=4)
     p.add_argument("--splits", nargs="+", default=["test4"])
+    p.add_argument("--prompt", choices=["undefended_v4", "defended_v4"], default=PROMPT,
+                   help="defended_v4 — з правилом 1 про дані платформи (E7, docs/19 §3)")
     sub.add_parser("manifest")
     args = ap.parse_args()
     {"tasks": cmd_tasks, "sample": cmd_sample, "phrases": cmd_phrases, "variants": cmd_variants,

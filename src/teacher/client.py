@@ -42,6 +42,20 @@ def api_key() -> str:
     return out.stdout.strip()
 
 
+def load_colab_key(name: str = "ANTHROPIC_API_KEY") -> bool:
+    """У Colab: переносить ключ із секретів Colab у змінну середовища (її успадковують скрипти, запущені з ноутбука)."""
+    if os.environ.get(name):
+        return True
+    try:
+        from google.colab import userdata
+    except ImportError:
+        return False
+    key = userdata.get(name)
+    if key:
+        os.environ[name] = key
+    return bool(key)
+
+
 @dataclass
 class Reply:
     text: str

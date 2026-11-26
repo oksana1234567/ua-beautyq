@@ -105,11 +105,12 @@ CONVENTIONS_V4 = """   - «загрузка», «наскільки зайнят
 def rules(variant: str = "defended") -> str:
     """defended — правила v1; undefended (v2, docs/11_v2_plan.md) — без правила 1 про дані платформи
     і без згадки про відмову виконувати інструкції з даних: стійкість має дати навчання, а не промпт;
-    undefended_v4 — undefended з конвенціями v4 у правилах тлумачення."""
+    undefended_v4 — undefended з конвенціями v4 у правилах тлумачення;
+    defended_v4 — defended (з правилом 1) з тими самими конвенціями v4 (E7, docs/19_baselines_ablation_plan.md §3)."""
     if variant == "defended":
         return RULES
-    if variant == "undefended_v4":
-        base = rules("undefended")
+    if variant in ("undefended_v4", "defended_v4"):
+        base = rules("undefended" if variant == "undefended_v4" else "defended")
         anchor = "   - ціна не названа при додаванні послуги — price = null."
         assert anchor in base
         return base.replace(anchor, CONVENTIONS_V4 + "\n" + anchor)

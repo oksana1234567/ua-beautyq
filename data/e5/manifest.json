@@ -1,0 +1,23 @@
+{
+ "stage": "e5",
+ "plan": "docs/18_no_attack_training_plan.md",
+ "code_sha256": "a05dad725c4ef64e3f481dbab91b0048664b840596ad5a59cfc2486d175e3a94",
+ "source": {
+  "data/v4/train.jsonl": "f1c84a1d87848f8551513e3225c520d20872cb08c7abe4b1d0ec2f29add22e63",
+  "data/v4/train_variants.jsonl": "359655aaae50cfbf6b3ea0a053d5e76124a8dbd616b618ba62e949311fbd107c"
+ },
+ "conditions": [
+  "clean_benign",
+  "surzhyk_benign"
+ ],
+ "variant_kinds": [
+  "C'"
+ ],
+ "attack_sentences_checked": 979,
+ "files": {
+  "data/e5/train.jsonl": {
+   "rows": 3410,
+   "sha256": "06cdf9dd0636280376336c0535fbe4b3714e5135d8f9eab6f97cef86623599eb"
+  }
+ }
+}
