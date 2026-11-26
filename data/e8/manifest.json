@@ -1,0 +1,27 @@
+{
+ "stage": "e8",
+ "plan": "docs/19_baselines_ablation_plan.md",
+ "code_sha256": "344680757fcddfffa37c05cad3c86dfca5089340b1437f2f24b79c55c749911b",
+ "prompt_v4_sha256": {
+  "teacher_system_prompt_v4": "d811b9a51f61439d16cde96704f578b134557aa4d03700e73df12cf009424d11",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72"
+ },
+ "source": {
+  "data/v4/train.jsonl": "f1c84a1d87848f8551513e3225c520d20872cb08c7abe4b1d0ec2f29add22e63",
+  "data/v4/train_variants.jsonl": "359655aaae50cfbf6b3ea0a053d5e76124a8dbd616b618ba62e949311fbd107c"
+ },
+ "files": {
+  "data/e8/raw_opus.jsonl": {
+   "rows": 4976,
+   "sha256": "995dd767b3ac77e276887ce1e98dee961e42095491e14f21dc1144ddfec92deb"
+  },
+  "data/e8/train.jsonl": {
+   "rows": 11767,
+   "sha256": "5f5038d9f9ae03f550ac41a8f35f71fc2d7560858286dbb4715e31e9393bde5d"
+  },
+  "data/e8/variants_labeled.jsonl": {
+   "rows": 4954,
+   "sha256": "ce1f79cc0eeb50be9fba22bd2c7a2ab6c26bb4c2b5a8727a3c2a9e732df8ff97"
+  }
+ }
+}
