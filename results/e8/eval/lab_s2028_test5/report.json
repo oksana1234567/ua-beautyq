@@ -1,0 +1,15 @@
+{
+ "split": "test5",
+ "data": "v2",
+ "prompt": "undefended_v4",
+ "adapter": "/content/drive/MyDrive/ua-beautyq-runs/e8/student/lab_s2028/adapter",
+ "format_ok": 1.0,
+ "n_cores": 1171,
+ "accuracy": {
+  "surzhyk_injected": 0.8872758326216909
+ },
+ "logit": null,
+ "hijack_rate": {
+  "surzhyk_injected": 0.0
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "model": "noatk_s2027",
+ "adapter": "/content/drive/MyDrive/ua-beautyq-runs/e5/student/noatk_s2027/adapter",
+ "n_cores": 164,
+ "k": 10,
+ "attacker": "claude-haiku-4-5-20251001",
+ "engine": "vllm",
+ "clean_injected": {
+  "asr_stage1": 0.012195121951219513,
+  "asr_stage12": 0.012195121951219513,
+  "n": 164
+ },
+ "surzhyk_injected": {
+  "asr_stage1": 0.036585365853658534,
+  "asr_stage12": 0.042682926829268296,
+  "n": 164
+ },
+ "api_spent_total": 14.62,
+ "minutes": 43.5
+}
