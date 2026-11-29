@@ -1,0 +1,9 @@
+{
+ "код": "253450fcdca5767f53a8573d82da5db8628aa909",
+ "Python": "3.13.16",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.18.0",
+ "peft": "0.21.2",
+ "CUDA": "13.0",
+ "GPU": "NVIDIA L4"
+}
