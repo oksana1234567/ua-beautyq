@@ -24,9 +24,9 @@ from statsmodels.stats.contingency_tables import mcnemar
 SEED = re.compile(r"(\d{4})")
 
 
-def _glm(formula: str, df: pd.DataFrame, term: str) -> dict:
+def _glm(formula: str, df: pd.DataFrame, term: str, cluster: str = "core_id") -> dict:
     fit = smf.glm(formula, data=df, family=sm.families.Binomial()).fit(
-        cov_type="cluster", cov_kwds={"groups": pd.factorize(df["core_id"])[0]})
+        cov_type="cluster", cov_kwds={"groups": pd.factorize(df[cluster])[0]})
     lo, hi = fit.conf_int().loc[term]
     return {"coef": float(fit.params[term]), "ci95": [float(lo), float(hi)], "p": float(fit.pvalues[term])}
 
@@ -46,8 +46,10 @@ def seed_of(name: str) -> int:
 
 # ---------------------------------------------------------------- E5, E7, E8: два налаштування студентів
 
-def compare_settings(ctrl: pd.DataFrame, treat: pd.DataFrame, col: str = "correct", min_events: int = 5) -> dict:
-    """col ~ treat + C(seed), кластер — приклад; ctrl і treat мають стовпці core_id, seed, col.
+def compare_settings(ctrl: pd.DataFrame, treat: pd.DataFrame, col: str = "correct", min_events: int = 5,
+                     cluster: str = "core_id") -> dict:
+    """col ~ treat + C(seed), кластер — приклад (для реальних запитів — ситуація); ctrl і treat мають
+    стовпці core_id, seed, col і стовпець кластера.
 
     Регресія оцінюється, лише коли подій (і не-подій) щонайменше min_events — як в E4 (docs/17 §7)."""
     d = pd.concat([ctrl.assign(treat=0), treat.assign(treat=1)], ignore_index=True)
@@ -57,7 +59,7 @@ def compare_settings(ctrl: pd.DataFrame, treat: pd.DataFrame, col: str = "correc
     events = int(d[col].sum())
     if min_events <= events <= len(d) - min_events:
         formula = f"{col} ~ treat + C(seed)" if d["seed"].nunique() > 1 else f"{col} ~ treat"
-        res.update(_glm(formula, d, "treat"))
+        res.update(_glm(formula, d, "treat", cluster))
     pairs = []
     for s in sorted(set(ctrl["seed"]) & set(treat["seed"])):
         a = ctrl[ctrl.seed == s].set_index("core_id")[col].astype(int)
