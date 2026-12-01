@@ -1,0 +1,12 @@
+{
+ "код": "6c26c80b885f9caed2efbd76215d610406fae72a",
+ "Python": "3.13.16",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.18.0",
+ "peft": "0.21.2",
+ "CUDA": "13.0",
+ "GPU": "NVIDIA L4",
+ "адаптер lab_s2026 (SHA-256)": "99c78d6d2f8fca25",
+ "адаптер lab_s2027 (SHA-256)": "053e65ecdb415ff0",
+ "адаптер lab_s2028 (SHA-256)": "b7914ec9a2467b49"
+}
