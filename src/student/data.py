@@ -27,6 +27,8 @@ class Encoded:
 
 
 def encode(tokenizer, system: str, row: dict) -> Encoded:
+    """system — системна частина за замовчуванням; приклад з полем system (E10, свій салон) несе власну."""
+    system = row.get("system") or system
     prompt = tokenizer.apply_chat_template(
         [{"role": "system", "content": system}, {"role": "user", "content": row["user"]}],
         tokenize=False, add_generation_prompt=True,

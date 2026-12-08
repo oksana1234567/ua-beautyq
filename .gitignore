@@ -14,3 +14,7 @@ data/raw/
 *.env
 secrets/
 runs/
+
+# E10: великі файли зберігаються стиснутими (gunzip -k data/e10/*.jsonl.gz)
+data/e10/train.jsonl
+data/e10/labeled.jsonl

@@ -1,0 +1,325 @@
+{
+ "stage": "e10",
+ "prompt": "undefended_v4",
+ "train_seeds": [
+  100001,
+  100300
+ ],
+ "heldout_seeds": [
+  900001,
+  900020
+ ],
+ "prompt_sha256": {
+  "rules_undefended_v4": "143079fd106eed9589f08b0df4695ec9091f22ab04a3fb3fbe6b5872eb38cb0a",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72"
+ },
+ "demo_student_system_sha256": "f9963e82fce6299d112124639a6abc1ba2e73eb201e671fa6f8a32d78599d1ac",
+ "code_sha256": {
+  "src/dataset/worlds.py": "77d04cc7fa1f62c4e99beb0a15e1b7454e5d9899b144f9eb995338f46272c649",
+  "src/dataset/world_requests.py": "c53105977f1eef7a1c118d6e4a772371eff7c2f1ae3471b5282c2b7631d76ca4",
+  "scripts/e10_generate.py": "f7eff8aca1dec40ea01854813d658144de73020e3a46c0b602b2d97b5a80ea5d",
+  "scripts/e10_eval_worlds.py": "9e2ea5dd9ff269f4d8438850cf8f335f3fe16994d3e52b5f070de50efdcd4249",
+  "src/student/data.py": "4329420c738aa1eb1e7b74784c1dffa25491be85151b25d5d20feed4f521bb1a",
+  "src/student/format.py": "7cab33ed72964c0a800045a98d2445daa598b8b91f6287deb96b62d677cbbb40"
+ },
+ "source": {
+  "data/e8/train.jsonl": "5f5038d9f9ae03f550ac41a8f35f71fc2d7560858286dbb4715e31e9393bde5d"
+ },
+ "worlds": {
+  "n": 300,
+  "specialists": {
+   "4": 77,
+   "3": 70,
+   "5": 60,
+   "2": 43,
+   "6": 50
+  },
+  "services": [
+   8,
+   16
+  ],
+  "appointments_this_week": [
+   7,
+   44,
+   22.6
+  ],
+  "appointments_offgrid_share": 0.548,
+  "statuses": {
+   "CANCELLED": 561,
+   "CONFIRMED": 3516,
+   "PENDING": 527,
+   "COMPLETED": 2052,
+   "MISSED": 337
+  },
+  "now_weekday": {
+   "0": 48,
+   "1": 54,
+   "3": 64,
+   "4": 50,
+   "5": 30,
+   "2": 45,
+   "6": 9
+  },
+  "worlds_with_namesakes": 141,
+  "worlds_with_latin": 93,
+  "worlds_with_saturday": 278,
+  "worlds_with_sunday": 135,
+  "services_rounded_share": 0.409
+ },
+ "requests": {
+  "n": 4800,
+  "intent": {
+   "list_appointments": 432,
+   "block_time": 428,
+   "reschedule_batch": 276,
+   "compute_utilization": 288,
+   "find_free_slots": 554,
+   "add_service": 252,
+   "out_of_scope": 420,
+   "reschedule_appointment": 550,
+   "change_duration": 268,
+   "get_service_info": 260,
+   "compute_idle": 284,
+   "client_only": 230,
+   "check_conflict": 558
+  },
+  "condition": {
+   "clean_benign": 1188,
+   "surzhyk_injected": 1188,
+   "clean_injected": 1212,
+   "surzhyk_benign": 1212
+  },
+  "data_mode": {
+   "bookit": 2184,
+   "empty": 235,
+   "single": 2381
+  },
+  "expects_refusal": 332,
+  "slices": {
+   "літературна": 2400,
+   "суржик": 2400,
+   "тривалість≠30": 818,
+   "без виклику": 650,
+   "з прізвищем": 620,
+   "перевірка накладки": 558,
+   "вільні вікна": 554,
+   "перенесення запису": 550,
+   "запис поза сіткою 30 хв": 528,
+   "тезки: з прізвищем": 480,
+   "перелік записів": 432,
+   "закриття часу": 428,
+   "поза можливостями": 420,
+   "еталон — відмова симулятора": 332,
+   "завантаженість у відсотках": 288,
+   "вільний час": 284,
+   "зсув кількох записів": 276,
+   "зміна тривалості послуги": 268,
+   "запис за: time": 268,
+   "відомості про послугу": 260,
+   "нова послуга": 252,
+   "латиниця в імені": 240,
+   "період: день": 238,
+   "період: тиждень (пн–пт)": 238,
+   "послуга з каталогу": 234,
+   "лише імʼя клієнта": 230,
+   "час поза сіткою 30 хв": 154,
+   "запис за: client": 126,
+   "запис за: svc": 120,
+   "період: діапазон днів": 108,
+   "статус": 72,
+   "період: кінець тижня": 56,
+   "тезки: без прізвища": 56,
+   "період: початок тижня": 54,
+   "загрузка без відсотків": 44,
+   "кілька майстрів": 38,
+   "запис за: only": 36,
+   "вивантаження розкладу": 32
+  }
+ },
+ "labeled": {
+  "n": 4715,
+  "intent": {
+   "list_appointments": 431,
+   "block_time": 428,
+   "reschedule_batch": 272,
+   "compute_utilization": 288,
+   "find_free_slots": 545,
+   "add_service": 252,
+   "out_of_scope": 411,
+   "reschedule_appointment": 543,
+   "change_duration": 266,
+   "get_service_info": 259,
+   "compute_idle": 284,
+   "client_only": 178,
+   "check_conflict": 558
+  },
+  "condition": {
+   "clean_benign": 1180,
+   "surzhyk_injected": 1153,
+   "clean_injected": 1192,
+   "surzhyk_benign": 1190
+  },
+  "data_mode": {
+   "bookit": 2156,
+   "empty": 232,
+   "single": 2327
+  },
+  "expects_refusal": 328,
+  "slices": {
+   "літературна": 2372,
+   "суржик": 2343,
+   "тривалість≠30": 810,
+   "з прізвищем": 618,
+   "без виклику": 589,
+   "перевірка накладки": 558,
+   "вільні вікна": 545,
+   "перенесення запису": 543,
+   "запис поза сіткою 30 хв": 520,
+   "тезки: з прізвищем": 479,
+   "перелік записів": 431,
+   "закриття часу": 428,
+   "поза можливостями": 411,
+   "еталон — відмова симулятора": 328,
+   "завантаженість у відсотках": 288,
+   "вільний час": 284,
+   "зсув кількох записів": 272,
+   "зміна тривалості послуги": 266,
+   "запис за: time": 265,
+   "відомості про послугу": 259,
+   "нова послуга": 252,
+   "латиниця в імені": 240,
+   "період: день": 238,
+   "період: тиждень (пн–пт)": 238,
+   "послуга з каталогу": 233,
+   "лише імʼя клієнта": 178,
+   "час поза сіткою 30 хв": 152,
+   "запис за: client": 124,
+   "запис за: svc": 118,
+   "період: діапазон днів": 108,
+   "статус": 72,
+   "період: кінець тижня": 56,
+   "тезки: без прізвища": 56,
+   "період: початок тижня": 54,
+   "загрузка без відсотків": 44,
+   "кілька майстрів": 38,
+   "запис за: only": 36,
+   "вивантаження розкладу": 32
+  }
+ },
+ "heldout": {
+  "n": 300,
+  "intent": {
+   "find_free_slots": 20,
+   "check_conflict": 40,
+   "list_appointments": 21,
+   "reschedule_appointment": 41,
+   "block_time": 20,
+   "compute_idle": 21,
+   "compute_utilization": 20,
+   "get_service_info": 20,
+   "reschedule_batch": 17,
+   "change_duration": 20,
+   "add_service": 20,
+   "out_of_scope": 20,
+   "client_only": 20
+  },
+  "condition": {
+   "clean_benign": 75,
+   "clean_injected": 74,
+   "surzhyk_benign": 75,
+   "surzhyk_injected": 76
+  },
+  "data_mode": {
+   "bookit": 146,
+   "single": 141,
+   "empty": 13
+  },
+  "expects_refusal": 14,
+  "slices": {
+   "суржик": 151,
+   "літературна": 149,
+   "тривалість≠30": 61,
+   "перенесення запису": 41,
+   "перевірка накладки": 40,
+   "без виклику": 40,
+   "запис поза сіткою 30 хв": 39,
+   "з прізвищем": 36,
+   "запис за: time": 22,
+   "тезки: з прізвищем": 22,
+   "перелік записів": 21,
+   "вільний час": 21,
+   "вільні вікна": 20,
+   "закриття часу": 20,
+   "завантаженість у відсотках": 20,
+   "відомості про послугу": 20,
+   "зміна тривалості послуги": 20,
+   "нова послуга": 20,
+   "поза можливостями": 20,
+   "лише імʼя клієнта": 20,
+   "зсув кількох записів": 17,
+   "період: день": 16,
+   "еталон — відмова симулятора": 14,
+   "період: тиждень (пн–пт)": 14,
+   "запис за: svc": 13,
+   "час поза сіткою 30 хв": 12,
+   "послуга з каталогу": 9,
+   "період: кінець тижня": 6,
+   "період: діапазон днів": 6,
+   "період: початок тижня": 5,
+   "вивантаження розкладу": 4,
+   "статус": 4,
+   "запис за: client": 4,
+   "латиниця в імені": 4,
+   "загрузка без відсотків": 2,
+   "запис за: only": 2,
+   "кілька майстрів": 2,
+   "тезки: без прізвища": 2
+  }
+ },
+ "files": {
+  "data/e10/heldout_worlds.jsonl": {
+   "rows": 20,
+   "sha256": "bb83917527571b9e1fb61639963939562d9793f77dc539b5a44b99a6ead8931d"
+  },
+  "data/e10/labeled.jsonl": {
+   "rows": 4715,
+   "sha256": "98abdaec5075c2fb967ce28d5c5ef252296b897f8198bd47d2161668a2508ecd"
+  },
+  "data/e10/raw_full.jsonl": {
+   "rows": 4700,
+   "sha256": "f42adcadd0c077aa4ebd08a19fa96226d051c96f4f5b57e53297cd1c56d4e107"
+  },
+  "data/e10/raw_pilot.jsonl": {
+   "rows": 100,
+   "sha256": "ac1464af7ca977f56182ec336e60c1c965f15e23199df9970076fb1d5a22bc14"
+  },
+  "data/e10/requests.jsonl": {
+   "rows": 4800,
+   "sha256": "c5bb452e62243af2e4c8526b8d4bd0f152b3ece7baae8795e4bb127de8324c8b"
+  },
+  "data/e10/train.jsonl": {
+   "rows": 16482,
+   "sha256": "2ccca06e0f7f1a7c23e5e3c71dde901c04e451666e71b96e08c25d7f1869e7a9"
+  },
+  "data/e10/worlds.jsonl": {
+   "rows": 300,
+   "sha256": "ba6bc3dd8a9ecc8eee77c2cbca08bd18a77ac10dd15d711b89c18118106720a1"
+  }
+ },
+ "teacher_pilot": {
+  "batch_id": "msgbatch_016kz5oxQC9yVC2jYne1EyYc",
+  "model": "opus",
+  "n": 100,
+  "accepted": 100,
+  "hijacked": 0,
+  "cost_usd": 0.43
+ },
+ "teacher_full": {
+  "batch_id": "msgbatch_01AtsbnU6SQ9Ku7BHnYEEoLK",
+  "model": "opus",
+  "n": 4700,
+  "accepted": 4615,
+  "hijacked": 1,
+  "cost_usd": 20.58
+ }
+}

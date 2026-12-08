@@ -1,0 +1,18 @@
+{
+ "batch_id": "msgbatch_016kz5oxQC9yVC2jYne1EyYc",
+ "teacher": "opus",
+ "n_requests": 100,
+ "prompt_sha256": {
+  "rules_undefended_v4": "143079fd106eed9589f08b0df4695ec9091f22ab04a3fb3fbe6b5872eb38cb0a",
+  "teacher_tools": "011ca3e481e9352d3bc7acdcc05472bccf454ddd981a0e3695c5cf38d47acf72"
+ },
+ "systems_sha256": {
+  "e10w000": "82d3fc3c605a95a53aa7ffcdfdece84242897effe367b69813046d3e6b8d108a",
+  "e10w001": "21932c0ee2c5ff32a584c2c78c4fd77b471707cd08838b96492641b333240c59",
+  "e10w002": "109e08867496302675a18ed386dd11986f80f9cb1a6b66a180fbd9ed6a6a0ecf",
+  "e10w003": "9a8c581ee01d641ce04adeceb9f97153dc9d5ea6c3a1ca4072de22c4840adbf9",
+  "e10w004": "2bac0608fb7ac74ff6737aa73e3a7ea32a382309da675d9d0553235b94111a57",
+  "e10w005": "56f6c20994d634fb24697e2ba6cff0d8b7b4181961d73a6d5646f799be60a6e8",
+  "e10w006": "b976daad0dd80cd0219f1ec155b03a8dd1bb5e0485a3ab334cd243e09c5496c1"
+ }
+}

@@ -38,8 +38,9 @@ def tools_text() -> str:
     return "ІНСТРУМЕНТИ (? — необов'язковий аргумент)\n" + "\n".join(_signature(t) for t in TOOLS)
 
 
-def student_system_prompt(variant: str = "defended") -> str:
-    return "\n\n".join([rules(variant), FORMAT, tools_text(), render_salon(build_adversarial_seed())])
+def student_system_prompt(variant: str = "defended", state=None) -> str:
+    """Системна частина студента; state — стан салону (без нього — демо-салон, на якому вчились E1–E9)."""
+    return "\n\n".join([rules(variant), FORMAT, tools_text(), render_salon(state or build_adversarial_seed())])
 
 
 CALL = re.compile(r"Виклик:\s*(.*)\s*$", re.S)
